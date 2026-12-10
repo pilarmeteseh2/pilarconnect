@@ -60,8 +60,10 @@
         </div>
         <div class="flex gap-2 items-center">
           <button onclick="toggleTheme()" class="w-8 h-8 mr-1 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
+          <button id="btnNotif" onclick="openNotifModal()" class="relative w-8 h-8 mr-1 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition" title="Pengingat iuran"><i class="fa-solid fa-bell"></i><span id="notifDot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500"></span></button>
           <button id="btnLoginModal" onclick="openLoginModal()" class="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-xs px-3 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 border border-slate-200 dark:border-zinc-700 shadow-sm"><i class="fa-solid fa-lock text-indigo-400 dark:text-orange-500"></i> <span class="hidden sm:inline">Editor</span></button>
           <div id="editorControls" class="hidden flex items-center gap-2">
+            <span id="roleBadge" class="hidden sm:inline text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-orange-500/10 dark:text-orange-500 dark:border-orange-500/20"></span>
             <button onclick="logoutEditor()" class="bg-rose-50 hover:bg-rose-100 dark:bg-zinc-800 text-rose-600 dark:text-rose-500 text-xs px-2.5 py-2 rounded-lg font-medium border border-rose-100 dark:border-zinc-700 shadow-sm transition" title="Keluar"><i class="fa-solid fa-power-off"></i> Keluar Mode</button>
           </div>
         </div>
@@ -69,11 +71,17 @@
       <div class="max-w-7xl mx-auto px-4 flex gap-4 sm:gap-6 mt-1 overflow-x-auto hide-scroll">
         <button onclick="switchTab('dashboard')" id="tabDashboard" class="py-2.5 text-sm font-bold text-indigo-600 dark:text-orange-500 border-b-2 border-indigo-600 dark:border-orange-500 transition whitespace-nowrap">1. Pengawasan Warga</button>
         <button onclick="switchTab('rekap')" id="tabRekap" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">2. Rekap Global & Buku Kas</button>
-        <button onclick="switchTab('harian')" id="tabHarian" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">3. Laporan Harian</button>
+        <button onclick="switchTab('harian')" id="tabHarian" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">3. Laporan Harian<span id="badgeSetoran" class="hidden ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">0</span></button>
       </div>
     </header>
 
     <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1 flex flex-col gap-6 relative">
+      <div id="notifBanner" class="hidden items-start gap-3 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 px-4 py-3">
+        <i class="fa-solid fa-bell text-amber-500 mt-0.5"></i>
+        <div class="flex-1 min-w-0"><p id="notifBannerTitle" class="text-sm font-bold text-amber-800 dark:text-amber-400"></p><p id="notifBannerBody" class="text-xs font-medium text-amber-700 dark:text-amber-400/80 mt-0.5"></p>
+          <button id="notifBannerBtn" onclick="enableNotif()" class="hidden mt-2 text-xs font-bold text-amber-800 dark:text-amber-300 underline">Aktifkan notifikasi di perangkat ini</button></div>
+        <button onclick="dismissNotifBanner()" class="text-amber-500 hover:text-amber-700 w-6 h-6" title="Tutup untuk hari ini"><i class="fa-solid fa-xmark"></i></button>
+      </div>
       
       <!-- 1. DASHBOARD PENGAWASAN IURAN -->
       <div id="viewDashboard" class="flex flex-col gap-6 fade-in">
@@ -267,6 +275,25 @@
           </div>
         </div>
 
+        
+        <!-- SETORAN KOORDINATOR BLOK (input koordinator -> validasi bendahara) -->
+        <div id="setoranPanel" class="hidden flex flex-col bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div><h3 class="font-bold text-sm text-slate-700 dark:text-zinc-300"><i class="fa-solid fa-clipboard-check text-indigo-500 dark:text-orange-500 mr-2"></i>Setoran Koordinator Blok</h3><p id="stSub" class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5"></p></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="stFilter" onchange="renderSetoran()" class="text-xs border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-2 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 font-bold"><option value="Menunggu">Menunggu validasi</option><option value="Disetujui">Disetujui</option><option value="Ditolak">Ditolak</option><option value="ALL">Semua status</option></select>
+              <button id="btnStKoor" onclick="openKoorModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"><i class="fa-solid fa-users-gear mr-1"></i> Kelola Koordinator</button>
+              <button id="btnStApproveSel" onclick="approveSelected()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"><i class="fa-solid fa-check-double mr-1"></i> Setujui Terpilih (0)</button>
+              <button id="btnStNew" onclick="openSetoranModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Input Setoran</button>
+            </div>
+          </div>
+          <div id="stSummary" class="px-4 py-2 text-xs font-bold text-slate-500 dark:text-zinc-400 border-b border-slate-100 dark:border-zinc-800"></div>
+          <div class="overflow-x-auto"><table class="w-full text-left text-xs sm:text-sm">
+            <thead><tr class="bg-slate-100/50 dark:bg-zinc-900/50 border-b border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400"><th id="stColChk" class="hidden p-3 pl-4 w-8"><input type="checkbox" onchange="stToggleAll(this)" title="Pilih semua yang menunggu"></th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Blok</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Nama</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Periode</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Tgl Bayar</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Pos Dibayar</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider text-right">Total</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Koordinator</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider">Status</th><th class="p-3 text-[11px] font-bold uppercase tracking-wider text-center">Aksi</th></tr></thead>
+            <tbody id="stBody" class="divide-y divide-slate-100 dark:divide-zinc-800/50 text-slate-700 dark:text-zinc-300 font-medium"></tbody>
+          </table></div>
+        </div>
+
         <div id="harianNote" class="hidden text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg px-4 py-2.5"></div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -305,9 +332,13 @@
       <!-- MODAL LOGIN -->
       <div id="loginModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white dark:bg-zinc-900 border border-transparent dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-xl">
-          <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100">Login Mode Editor</h3><button onclick="closeModal('loginModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"><i class="fa-solid fa-xmark"></i></button></div>
-          <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4 font-medium">Masukkan sandi rahasia pengurus.</p>
-          <input type="password" id="editorPasswordInput" placeholder="Password..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500">
+          <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100">Login Pengurus</h3><button onclick="closeModal('loginModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-zinc-800 mb-4 text-xs font-bold"><button id="lmBend" onclick="setLoginMode('bendahara')" class="py-1.5 rounded-md">Bendahara</button><button id="lmKoor" onclick="setLoginMode('koor')" class="py-1.5 rounded-md">Koordinator Blok</button></div>
+          <div id="loginBend"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-4 font-medium">Masukkan sandi rahasia bendahara / editor.</p>
+          <input type="password" id="editorPasswordInput" placeholder="Password..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500"></div>
+          <div id="loginKoor" class="hidden"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-3 font-medium">Pilih nama Anda lalu masukkan PIN dari bendahara.</p>
+            <select id="loginKoorNama" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200 mb-3"></select>
+            <input type="password" id="loginKoorPin" placeholder="PIN..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500"></div>
           <div class="flex justify-end gap-2">
             <button onclick="closeModal('loginModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-medium transition">Batal</button>
             <button onclick="submitLogin()" class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-500 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-lg font-bold shadow-md transition">Masuk</button>
@@ -357,6 +388,46 @@
           <div class="mb-4"><label class="block text-xs font-bold text-slate-600 dark:text-zinc-400 mb-1">Keterangan / Rincian Singkat</label><input type="text" id="kasKet" placeholder="Mis: Gaji tukang sampah bulan ini" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-200 rounded-lg text-sm font-medium focus:ring-1 focus:ring-emerald-500"></div>
           <div class="mb-6 p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950"><label id="lblKasNominal" class="block text-xs font-bold text-emerald-600 dark:text-emerald-500 mb-1 uppercase tracking-wider">Nominal Pemasukan (Rp)</label><input type="number" id="kasNominal" placeholder="0" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none"></div>
           <div class="flex justify-end gap-2"><button onclick="closeModal('kasModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-bold transition">Batal</button><button onclick="saveKas()" id="btnSaveKas" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold shadow-md transition"><i class="fa-solid fa-save mr-1"></i> Simpan Transaksi</button></div>
+        </div>
+      </div>
+
+      <!-- MODAL SETORAN KOORDINATOR -->
+      <div id="setoranModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-200 dark:border-zinc-800 pb-3"><div><h3 id="stModalTitle" class="font-bold text-lg text-slate-800 dark:text-zinc-100">Input Setoran Warga</h3><p class="text-[10px] text-slate-500 dark:text-zinc-500">Setoran akan berstatus <b>Menunggu</b> sampai divalidasi bendahara.</p></div><button onclick="closeModal('setoranModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500"><i class="fa-solid fa-xmark"></i></button></div>
+          <input type="hidden" id="stId">
+          <div class="grid grid-cols-2 gap-3 mb-4"><div><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">ID Blok</label><select id="stBlok" onchange="stOnBlok()" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></select></div><div><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">Nama</label><input type="text" id="stNama" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></div></div>
+          <div class="mb-4"><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">Bulan &amp; Tahun Iuran</label><div class="grid grid-cols-2 gap-3"><select id="stBulan" onchange="stRefreshLock()" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select><input type="number" id="stTahun" oninput="stRefreshLock()" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></div></div>
+          <div class="mb-4"><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">Tanggal Pembayaran</label><input type="date" id="stTgl" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></div>
+          <div class="mb-4 bg-slate-50 dark:bg-zinc-950 p-3 rounded-lg border border-slate-200 dark:border-zinc-800"><span class="block text-[10px] font-bold text-slate-500 dark:text-zinc-500 uppercase mb-3">Pos yang dibayar:</span><div class="grid grid-cols-2 gap-2 text-xs font-medium text-slate-700 dark:text-zinc-300"><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_sampah" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>Sampah (Rp 25k)</span><span id="stNote_sampah" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_pju" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>PJU (Rp 10k)</span><span id="stNote_pju" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_uangMeja" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>Uang Meja (Rp 10k)</span><span id="stNote_uangMeja" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_kas" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>Kas RT (Rp 5k)</span><span id="stNote_kas" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_keamanan" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>Keamanan (Rp 5k)</span><span id="stNote_keamanan" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label><label class="flex flex-wrap items-center gap-x-2"><input type="checkbox" id="stChk_sosial" checked onchange="stCalc()" class="rounded dark:bg-zinc-900 border-slate-300 dark:border-zinc-700"> <span>Sosial (Rp 5k)</span><span id="stNote_sosial" class="text-[9px] font-bold text-emerald-600 dark:text-emerald-500"></span></label></div></div>
+          <div class="mb-4"><div class="flex justify-between items-center mb-2"><span class="text-[10px] font-bold text-slate-500 dark:text-zinc-500 uppercase">Iuran Tambahan / Tunggakan</span><button type="button" onclick="stAddRow()" class="text-[10px] text-indigo-600 dark:text-orange-500 font-bold bg-slate-100 dark:bg-zinc-800 px-2 py-1 rounded">+ Baris</button></div><div id="stFees" class="space-y-2"></div></div>
+          <div class="flex justify-between items-center bg-indigo-50 dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 p-3 rounded-lg mb-2"><span class="text-sm font-bold text-indigo-900 dark:text-zinc-400">Total Nominal:</span><span id="stTotal" class="text-lg font-bold text-indigo-700 dark:text-orange-500">Rp 0</span></div>
+          <p id="stMsg" class="text-xs font-bold text-emerald-600 dark:text-emerald-500 min-h-[1rem] mb-2"></p>
+          <div class="flex flex-wrap justify-end gap-2"><button onclick="closeModal('setoranModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-bold">Tutup</button><button id="btnStAgain" onclick="stSave(true)" class="px-4 py-2 text-sm border border-indigo-300 dark:border-orange-500/40 text-indigo-600 dark:text-orange-500 rounded-lg font-bold hover:bg-indigo-50 dark:hover:bg-zinc-800">Kirim &amp; Tambah Lagi</button><button id="btnStSave" onclick="stSave(false)" class="px-4 py-2 text-sm bg-indigo-600 dark:bg-orange-600 hover:bg-indigo-500 text-white rounded-lg font-bold shadow-md">Kirim ke Bendahara</button></div>
+        </div>
+      </div>
+
+      <!-- MODAL KELOLA KOORDINATOR (bendahara) -->
+      <div id="koorModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-200 dark:border-zinc-800 pb-3"><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100"><i class="fa-solid fa-users-gear text-indigo-500 dark:text-orange-500 mr-2"></i>Koordinator Blok</h3><button onclick="closeModal('koorModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500"><i class="fa-solid fa-xmark"></i></button></div>
+          <div id="koorList" class="mb-4 divide-y divide-slate-100 dark:divide-zinc-800 border border-slate-200 dark:border-zinc-800 rounded-lg text-sm"></div>
+          <input type="hidden" id="kOld">
+          <div class="grid grid-cols-2 gap-3 mb-3"><div><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">Nama Koordinator</label><input type="text" id="kNama" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></div><div><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">Grup Blok</label><input type="text" id="kGrup" placeholder="A  atau  A,B" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200 uppercase"></div></div>
+          <div class="mb-2"><label class="block text-xs font-bold text-slate-600 dark:text-zinc-500 mb-1">PIN <span id="kPinHint" class="font-medium text-slate-400"></span></label><input type="text" id="kPin" autocomplete="off" placeholder="min. 4 karakter" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200"></div>
+          <p class="text-[10px] text-slate-500 dark:text-zinc-500 mb-4">Grup blok = huruf/angka di awal ID Blok (mis. <b>A 1/1</b> &rarr; grup <b>A</b>). Koordinator hanya bisa menginput warga di grupnya.</p>
+          <div class="flex justify-end gap-2"><button onclick="resetKoorForm()" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-bold">Baru</button><button id="btnKoorSave" onclick="saveKoor()" class="px-4 py-2 text-sm bg-indigo-600 dark:bg-orange-600 hover:bg-indigo-500 text-white rounded-lg font-bold shadow-md">Simpan</button></div>
+        </div>
+      </div>
+
+      <!-- MODAL PENGINGAT / NOTIFIKASI -->
+      <div id="notifModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-zinc-900 border border-transparent dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-xl">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100"><i class="fa-solid fa-bell text-amber-500 mr-2"></i>Pengingat Iuran</h3><button onclick="closeModal('notifModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500"><i class="fa-solid fa-xmark"></i></button></div>
+          <p class="text-xs text-slate-600 dark:text-zinc-400 mb-3">Notifikasi muncul <b>sekali per hari</b> pada <b>tanggal 1&ndash;4</b> setiap bulan. Bendahara juga diingatkan jumlah setoran yang menunggu validasi.</p>
+          <p id="notifStatus" class="text-xs font-bold mb-4 px-3 py-2 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300"></p>
+          <div class="flex flex-wrap gap-2"><button id="btnNotifToggle" onclick="toggleNotif()" class="px-4 py-2 text-sm bg-indigo-600 dark:bg-orange-600 text-white rounded-lg font-bold shadow-md"></button><button onclick="testNotif()" class="px-4 py-2 text-sm border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 rounded-lg font-bold hover:bg-slate-50 dark:hover:bg-zinc-800">Tes notifikasi</button></div>
+          <p class="text-[10px] text-slate-500 dark:text-zinc-500 mt-4">Di Android (aplikasi dipasang ke layar utama) pengingat dapat muncul walau aplikasi tertutup. Di iPhone, pasang dulu aplikasi ke Layar Utama; pengingat muncul saat aplikasi dibuka.</p>
         </div>
       </div>
 
@@ -471,21 +542,24 @@
     function checkAuthState() {
       const controls = document.getElementById("editorControls"); const btnLogin = document.getElementById("btnLoginModal");
       const editorBtns = document.querySelectorAll(".btn-editor-only");
-      if (editorAuth) { controls.classList.remove("hidden"); btnLogin.classList.add("hidden"); editorBtns.forEach(e => e.classList.remove("hidden")); } 
-      else { controls.classList.add("hidden"); btnLogin.classList.remove("hidden"); editorBtns.forEach(e => e.classList.add("hidden")); }
+      const loggedIn = !!(editorAuth || koorAuth);
+      controls.classList.toggle("hidden", !loggedIn); btnLogin.classList.toggle("hidden", loggedIn);
+      editorBtns.forEach(e => e.classList.toggle("hidden", !editorAuth));
+      const rb = document.getElementById("roleBadge"); rb.textContent = editorAuth ? "Bendahara" : koorAuth ? "Koord. " + koorAuth.grups.join("/") : ""; rb.classList.toggle("hidden", !loggedIn);
       if(allPayments.length > 0) { renderDashboard(); renderBukuKas(); }
+      renderSetoran(); updateNotifUI();
     }
 
-    function openLoginModal() { document.getElementById("editorPasswordInput").value = ""; document.getElementById("loginModal").classList.replace("hidden", "flex"); }
+    function openLoginModal() { document.getElementById("editorPasswordInput").value = ""; document.getElementById("loginKoorPin").value = ""; setLoginMode(loginMode); document.getElementById("loginModal").classList.replace("hidden", "flex"); }
     function closeModal(id) { document.getElementById(id).classList.replace("flex", "hidden"); }
-    function submitLogin() { const pass = document.getElementById("editorPasswordInput").value; google.script.run.withSuccessHandler(function(isValid) { if (isValid) { editorAuth = pass; sessionStorage.setItem("editorAuth", pass); closeModal("loginModal"); checkAuthState(); } else { alert("Password Editor Salah!"); } }).verifyPassword(pass); }
-    function logoutEditor() { editorAuth = ""; sessionStorage.removeItem("editorAuth"); checkAuthState(); }
+    function submitLogin() { if (loginMode === "koor") return submitLoginKoor(); const pass = document.getElementById("editorPasswordInput").value; google.script.run.withSuccessHandler(function(isValid) { if (isValid) { editorAuth = pass; sessionStorage.setItem("editorAuth", pass); koorAuth = null; sessionStorage.removeItem("koorAuth"); closeModal("loginModal"); checkAuthState(); } else { alert("Password Editor Salah!"); } }).verifyPassword(pass); }
+    function logoutEditor() { editorAuth = ""; sessionStorage.removeItem("editorAuth"); koorAuth = null; sessionStorage.removeItem("koorAuth"); checkAuthState(); }
 
     function loadData() {
       document.getElementById("loadingState").classList.remove("hidden"); document.getElementById("dashboardGrid").classList.add("hidden");
       google.script.run.withSuccessHandler(function(data) {
-          allPayments = data.iuran || []; allKas = data.kas || [];
-          processGroupedData(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen();
+          allPayments = data.iuran || []; allKas = data.kas || []; setoranList = data.setoran || []; koordinatorList = data.koordinator || [];
+          processGroupedData(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
           document.getElementById("loadingState").classList.add("hidden"); document.getElementById("dashboardGrid").classList.remove("hidden");
         }).withFailureHandler(function(err) { document.getElementById("loadingState").innerHTML = `<p class="text-rose-500 font-bold drop-shadow-md">Gagal memuat: ${err.message}</p>`; }).getAllData();
     }
@@ -943,6 +1017,7 @@
       const tanpaTgl = allPayments.filter(p => !p.tglBayar).length;
       const note = document.getElementById("harianNote"); note.classList.toggle("hidden", tanpaTgl === 0);
       note.innerText = `${tanpaTgl} pembayaran lama belum punya tanggal bayar, jadi tidak muncul di laporan harian. Buka Riwayat warga lalu klik ikon pena untuk mengisi tanggalnya.`;
+      renderSetoran();
     }
     function printHarian() {
       const tgl = document.getElementById("harianTgl").value || todayISO(); const data = getHarianData(tgl);
@@ -962,6 +1037,219 @@
     }
 
     function deleteRecord(recordId) { if (!confirm("Hapus Iuran ini?")) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(err => alert(err.message)).deletePayment(editorAuth, recordId); }
+
+    // ==========================================
+    // SETORAN KOORDINATOR BLOK -> VALIDASI BENDAHARA
+    // ==========================================
+    let setoranList = []; let koordinatorList = []; let stBusy = false;
+    let koorAuth = null; try { koorAuth = JSON.parse(sessionStorage.getItem("koorAuth") || "null"); } catch (e) { koorAuth = null; }
+    let loginMode = "bendahara";
+    const gid = id => document.getElementById(id);
+    const ST_POS = [["sampah","Sampah"],["pju","PJU"],["sosial","Sosial"],["keamanan","Keamanan"],["kas","Kas RT"],["uangMeja","Uang Meja"]];
+    const ST_CHIP = { "Menunggu": "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20", "Disetujui": "text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20", "Ditolak": "text-rose-700 bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20" };
+    const ST_ICON_BTN = "w-7 h-7 rounded-md border text-xs transition ";
+
+    function setLoginMode(m) {
+      loginMode = m;
+      gid("loginBend").classList.toggle("hidden", m !== "bendahara"); gid("loginKoor").classList.toggle("hidden", m !== "koor");
+      const on = "py-1.5 rounded-md bg-white dark:bg-zinc-950 text-indigo-600 dark:text-orange-500 shadow-sm", off = "py-1.5 rounded-md text-slate-500 dark:text-zinc-400";
+      gid("lmBend").className = m === "bendahara" ? on : off; gid("lmKoor").className = m === "koor" ? on : off;
+      gid("loginKoorNama").innerHTML = koordinatorList.length ? '<option value="">-- Pilih nama koordinator --</option>' + koordinatorList.map(k => `<option value="${esc(k.nama)}">${esc(k.nama)} (Blok ${esc(k.grups.join(", "))})</option>`).join("") : '<option value="">Belum ada koordinator terdaftar</option>';
+    }
+    function submitLoginKoor() {
+      const nama = gid("loginKoorNama").value, pin = gid("loginKoorPin").value;
+      if (!nama || !pin) return alert("Pilih nama koordinator dan isi PIN.");
+      google.script.run.withSuccessHandler(function (res) {
+        koorAuth = { nama: res.nama, pin: pin, grups: res.grups }; sessionStorage.setItem("koorAuth", JSON.stringify(koorAuth));
+        editorAuth = ""; sessionStorage.removeItem("editorAuth");
+        closeModal("loginModal"); checkAuthState(); switchTab("harian");
+      }).withFailureHandler(e => alert(e.message)).verifyKoordinator(nama, pin);
+    }
+
+    function stVisible() {
+      if (editorAuth) return setoranList.slice();
+      if (koorAuth) return setoranList.filter(s => koorAuth.grups.indexOf(String(s.grup || "").toUpperCase()) >= 0);
+      return [];
+    }
+    function renderSetoran() {
+      const panel = gid("setoranPanel"); if (!panel) return;
+      const loggedIn = !!(editorAuth || koorAuth);
+      const all = stVisible(); const pending = all.filter(s => s.status === "Menunggu");
+      const badge = gid("badgeSetoran"); badge.textContent = pending.length; badge.classList.toggle("hidden", !(loggedIn && pending.length));
+      panel.classList.toggle("hidden", !loggedIn);
+      if (!loggedIn) return;
+      gid("stSub").textContent = editorAuth ? "Setoran yang diinput koordinator blok. Setujui agar masuk ke Database Iuran, atau tolak dengan alasan." : `Masuk sebagai ${koorAuth.nama} (Blok ${koorAuth.grups.join(", ")}). Setoran baru berstatus Menunggu sampai divalidasi bendahara.`;
+      gid("btnStNew").classList.toggle("hidden", !koorAuth); gid("btnStKoor").classList.toggle("hidden", !editorAuth); gid("stColChk").classList.toggle("hidden", !editorAuth);
+      const f = gid("stFilter").value;
+      const list = all.filter(s => f === "ALL" || s.status === f).sort((a, b) => String(b.waktuInput).localeCompare(String(a.waktuInput)));
+      const sum = list.reduce((t, s) => t + (Number(s.total) || 0), 0);
+      gid("stSummary").textContent = `${list.length} setoran  |  Rp ${sum.toLocaleString("id-ID")}`;
+      const cols = editorAuth ? 10 : 9;
+      gid("stBody").innerHTML = list.length ? list.map(s => {
+        const chkTd = editorAuth ? `<td class="p-3 pl-4">${s.status === "Menunggu" ? `<input type="checkbox" class="st-chk" data-id="${esc(s.id)}" onchange="stUpdateSel()">` : ""}</td>` : "";
+        let act = "";
+        if (editorAuth && s.status === "Menunggu") act = `<button onclick="validateSetoranUI(['${esc(s.id)}'],'setuju')" class="${ST_ICON_BTN}border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/30 dark:hover:bg-emerald-500/10" title="Setujui"><i class="fa-solid fa-check"></i></button> <button onclick="validateSetoranUI(['${esc(s.id)}'],'tolak')" class="${ST_ICON_BTN}border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" title="Tolak"><i class="fa-solid fa-xmark"></i></button>`;
+        else if (koorAuth && s.status !== "Disetujui") act = `<button onclick="openSetoranModal('${esc(s.id)}')" class="${ST_ICON_BTN}border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-zinc-700 dark:hover:bg-zinc-800" title="Ubah"><i class="fa-solid fa-pen"></i></button> <button onclick="deleteSetoranUI('${esc(s.id)}')" class="${ST_ICON_BTN}border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" title="Hapus"><i class="fa-solid fa-trash"></i></button>`;
+        const note = s.status === "Ditolak" && s.catatan ? `<div class="text-[10px] font-semibold text-rose-600 dark:text-rose-400 mt-1 max-w-[180px] whitespace-normal">Alasan: ${esc(s.catatan)}</div>` : "";
+        return `<tr class="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition">${chkTd}<td class="p-3 font-bold text-indigo-600 dark:text-orange-500 whitespace-nowrap">${esc(s.idBlok)}</td><td class="p-3 font-semibold">${esc(s.nama)}</td><td class="p-3 whitespace-nowrap">${esc(s.tanggal)}</td><td class="p-3 whitespace-nowrap">${esc(formatTglBayar(s.tglBayar) || "-")}</td><td class="p-3">${esc(payLabels(s))}</td><td class="p-3 text-right font-bold text-slate-800 dark:text-zinc-100 whitespace-nowrap">Rp ${(Number(s.total) || 0).toLocaleString("id-ID")}</td><td class="p-3 whitespace-nowrap">${esc(s.koordinator)}</td><td class="p-3"><span class="lbl-pos ${ST_CHIP[s.status] || ""}">${esc(s.status)}</span>${note}</td><td class="p-3 text-center whitespace-nowrap">${act}</td></tr>`;
+      }).join("") : `<tr><td colspan="${cols}" class="p-6 text-center text-slate-400 italic font-semibold">Tidak ada setoran ${f === "ALL" ? "" : "berstatus " + f.toLowerCase()}.</td></tr>`;
+      stUpdateSel(); renderKoorList();
+    }
+    function stToggleAll(cb) { document.querySelectorAll(".st-chk").forEach(c => c.checked = cb.checked); stUpdateSel(); }
+    function stUpdateSel() { const n = document.querySelectorAll(".st-chk:checked").length; const b = gid("btnStApproveSel"); b.classList.toggle("hidden", !(editorAuth && n > 0)); b.innerHTML = `<i class="fa-solid fa-check-double mr-1"></i> Setujui Terpilih (${n})`; }
+    function approveSelected() { const ids = Array.from(document.querySelectorAll(".st-chk:checked")).map(c => c.dataset.id); if (ids.length) validateSetoranUI(ids, "setuju"); }
+
+    function validateSetoranUI(ids, action) {
+      if (stBusy || !editorAuth) return;
+      let catatan = "";
+      if (action === "tolak") { const r = prompt("Alasan penolakan (akan terlihat oleh koordinator):"); if (r === null) return; if (!r.trim()) return alert("Alasan penolakan wajib diisi."); catatan = r.trim(); }
+      else if (!confirm(`Setujui ${ids.length} setoran? Data akan masuk ke Database Iuran dan muncul di laporan.`)) return;
+      stBusy = true;
+      google.script.run.withSuccessHandler(function (res) {
+        stBusy = false;
+        if (res && res.gagal && res.gagal.length) alert(`${res.berhasil} berhasil, ${res.gagal.length} gagal:\n` + res.gagal.map(g => "- " + g.error).join("\n"));
+        loadData();
+      }).withFailureHandler(function (e) { stBusy = false; alert(e.message); }).validateSetoran(editorAuth, ids, action, catatan);
+    }
+    function deleteSetoranUI(id) {
+      if (stBusy || !koorAuth || !confirm("Hapus setoran ini?")) return; stBusy = true;
+      google.script.run.withSuccessHandler(function () { stBusy = false; loadData(); }).withFailureHandler(function (e) { stBusy = false; alert(e.message); }).deleteSetoran(koorAuth.nama, koorAuth.pin, id);
+    }
+
+    // ---- Form setoran koordinator ----
+    function openSetoranModal(id) {
+      if (!koorAuth) return alert("Masuk sebagai koordinator terlebih dahulu.");
+      const blks = Object.keys(blockToNameMap).filter(b => koorAuth.grups.indexOf(blokGroupOf(b)) >= 0).sort(naturalCompare);
+      if (!blks.length) return alert("Belum ada data warga untuk blok " + koorAuth.grups.join(", ") + ". Minta bendahara mencatat warga tersebut lebih dulu.");
+      const s = id ? setoranList.find(x => x.id === id) : null;
+      gid("stBlok").innerHTML = '<option value="">-- Pilih ID Blok --</option>' + blks.map(b => `<option value="${esc(b)}">${esc(b)} - ${esc(blockToNameMap[b])}</option>`).join("");
+      gid("stId").value = s ? s.id : ""; gid("stModalTitle").textContent = s ? "Ubah Setoran" : "Input Setoran Warga";
+      gid("stBlok").value = s ? s.idBlok : ""; gid("stNama").value = s ? s.nama : "";
+      const per = s ? s.tanggal.split(" ") : [selectedMonth, selectedYear];
+      gid("stBulan").value = per[0]; gid("stTahun").value = per[1]; gid("stTgl").value = s ? (s.tglBayar || todayISO()) : todayISO(); gid("stMsg").textContent = "";
+      ST_POS.forEach(([k]) => { const c = gid("stChk_" + k); c.checked = s ? (s.breakdown[k] > 0) : true; c.disabled = false; delete c.dataset.locked; });
+      gid("stFees").innerHTML = ""; if (s && s.breakdown.tambahan) s.breakdown.tambahan.forEach(t => stAddRow(t.keterangan, t.nominal));
+      gid("btnStAgain").classList.toggle("hidden", !!s);
+      gid("setoranModal").classList.replace("hidden", "flex"); stRefreshLock();
+    }
+    function stOnBlok() { const b = gid("stBlok").value; gid("stNama").value = b ? (blockToNameMap[b] || "") : ""; stRefreshLock(); }
+    function stAddRow(ket = "", nom = "") {
+      const div = document.createElement("div"); div.className = "flex gap-2 items-center st-fee-row";
+      div.innerHTML = `<input type="text" placeholder="Keterangan" value="${esc(ket)}" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 rounded st-ket text-slate-800 dark:text-zinc-100 font-medium"><input type="number" placeholder="Nominal" value="${esc(nom)}" oninput="stCalc()" class="w-24 px-2.5 py-1.5 text-xs border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 rounded st-nom text-slate-800 dark:text-zinc-100 font-medium"><button type="button" onclick="this.parentElement.remove(); stCalc();" class="text-rose-500 bg-white dark:bg-zinc-950 px-2 py-1 rounded border border-slate-200 dark:border-zinc-700"><i class="fa-solid fa-trash"></i></button>`;
+      gid("stFees").appendChild(div);
+    }
+    function stCalc() {
+      let sum = 0; ST_POS.forEach(([k]) => { if (gid("stChk_" + k).checked) sum += DEFAULT_FEES[k]; });
+      document.querySelectorAll(".st-fee-row").forEach(r => { sum += Number(r.querySelector(".st-nom").value) || 0; });
+      gid("stTotal").textContent = "Rp " + sum.toLocaleString("id-ID"); return sum;
+    }
+    // Pos yang sudah dibayar / sedang menunggu validasi dikunci agar tidak terbayar dua kali
+    function stRefreshLock() {
+      const blk = gid("stBlok").value.toUpperCase(); const periode = `${gid("stBulan").value} ${gid("stTahun").value}`; const excl = gid("stId").value; const taken = {};
+      if (blk) {
+        allPayments.forEach(p => { if ((p.idBlok || "").toUpperCase() !== blk || p.tanggal !== periode || !p.breakdown) return; ST_POS.forEach(([k]) => { if ((p.breakdown[k] || 0) > 0 && !taken[k]) taken[k] = "sudah dibayar" + (p.tglBayar ? " " + formatTglBayar(p.tglBayar) : ""); }); });
+        setoranList.forEach(s => { if (s.status !== "Menunggu" || s.id === excl || (s.idBlok || "").toUpperCase() !== blk || s.tanggal !== periode) return; ST_POS.forEach(([k]) => { if ((s.breakdown[k] || 0) > 0 && !taken[k]) taken[k] = "menunggu validasi"; }); });
+      }
+      ST_POS.forEach(([k]) => {
+        const c = gid("stChk_" + k), n = gid("stNote_" + k);
+        if (taken[k]) { c.checked = false; c.disabled = true; c.dataset.locked = "1"; n.textContent = "(" + taken[k] + ")"; }
+        else { if (c.dataset.locked === "1") { c.checked = true; delete c.dataset.locked; } c.disabled = false; n.textContent = ""; }
+      });
+      stCalc();
+    }
+    function stSave(again) {
+      if (stBusy || !koorAuth) return;
+      const idBlok = gid("stBlok").value, nama = gid("stNama").value.trim(), tglBayar = gid("stTgl").value;
+      if (!idBlok || !nama) return alert("Pilih ID Blok dan isi nama warga."); if (!tglBayar) return alert("Mohon isi Tanggal Pembayaran."); if (stCalc() <= 0) return alert("Pilih minimal satu pos yang dibayar.");
+      const ket = {}; ST_POS.forEach(([k]) => { ket[k] = gid("stChk_" + k).checked ? DEFAULT_FEES[k] : 0; });
+      ket.tambahan = []; document.querySelectorAll(".st-fee-row").forEach(r => { const k = r.querySelector(".st-ket").value.trim(), n = Number(r.querySelector(".st-nom").value) || 0; if (k && n > 0) ket.tambahan.push({ keterangan: k, nominal: n }); });
+      const payload = { setoranId: gid("stId").value, idBlok, nama, tanggal: `${gid("stBulan").value} ${gid("stTahun").value}`, tglBayar, total: stCalc(), keterangan: ket };
+      const fn = payload.setoranId ? "updateSetoran" : "submitSetoran"; const btns = [gid("btnStSave"), gid("btnStAgain")];
+      stBusy = true; btns.forEach(b => b.disabled = true);
+      google.script.run.withSuccessHandler(function () {
+        stBusy = false; btns.forEach(b => b.disabled = false);
+        if (again && !payload.setoranId) {
+          gid("stBlok").value = ""; gid("stNama").value = ""; gid("stFees").innerHTML = ""; ST_POS.forEach(([k]) => { const c = gid("stChk_" + k); c.checked = true; c.disabled = false; delete c.dataset.locked; });
+          gid("stMsg").textContent = `Tersimpan: ${idBlok}. Lanjut input berikutnya.`; stRefreshLock();
+        } else closeModal("setoranModal");
+        loadData();
+      }).withFailureHandler(function (e) { stBusy = false; btns.forEach(b => b.disabled = false); alert(e.message); })[fn](koorAuth.nama, koorAuth.pin, payload);
+    }
+
+    // ---- Kelola koordinator (bendahara) ----
+    function openKoorModal() { if (!editorAuth) return; resetKoorForm(); renderKoorList(); gid("koorModal").classList.replace("hidden", "flex"); }
+    function renderKoorList() {
+      const el = gid("koorList"); if (!el) return;
+      el.innerHTML = koordinatorList.length ? koordinatorList.map(k => `<div class="flex items-center justify-between gap-2 px-3 py-2"><div><span class="font-bold text-slate-800 dark:text-zinc-100">${esc(k.nama)}</span> <span class="text-xs text-slate-500 dark:text-zinc-400">Blok ${esc(k.grups.join(", "))}</span></div><div class="whitespace-nowrap"><button data-n="${esc(k.nama)}" onclick="editKoor(this.dataset.n)" class="${ST_ICON_BTN}border-slate-200 text-slate-500 dark:border-zinc-700" title="Ubah"><i class="fa-solid fa-pen"></i></button> <button data-n="${esc(k.nama)}" onclick="deleteKoor(this.dataset.n)" class="${ST_ICON_BTN}border-rose-200 text-rose-500 dark:border-rose-500/30" title="Hapus"><i class="fa-solid fa-trash"></i></button></div></div>`).join("") : '<p class="p-3 text-xs italic text-slate-400">Belum ada koordinator. Tambahkan di bawah.</p>';
+    }
+    function resetKoorForm() { gid("kOld").value = ""; gid("kNama").value = ""; gid("kGrup").value = ""; gid("kPin").value = ""; gid("kPinHint").textContent = ""; }
+    function editKoor(nama) { const k = koordinatorList.find(x => x.nama === nama); if (!k) return; gid("kOld").value = k.nama; gid("kNama").value = k.nama; gid("kGrup").value = k.grups.join(","); gid("kPin").value = ""; gid("kPinHint").textContent = "(kosongkan jika tidak diganti)"; }
+    function saveKoor() {
+      const payload = { oldNama: gid("kOld").value, nama: gid("kNama").value.trim(), grups: gid("kGrup").value.trim(), pin: gid("kPin").value.trim() };
+      if (!payload.nama || !payload.grups) return alert("Nama dan grup blok wajib diisi.");
+      const b = gid("btnKoorSave"); b.disabled = true;
+      google.script.run.withSuccessHandler(function () { b.disabled = false; resetKoorForm(); loadData(); }).withFailureHandler(function (e) { b.disabled = false; alert(e.message); }).saveKoordinator(editorAuth, payload);
+    }
+    function deleteKoor(nama) { if (!confirm(`Hapus koordinator ${nama}?`)) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(e => alert(e.message)).deleteKoordinator(editorAuth, nama); }
+
+    // ==========================================
+    // PENGINGAT / NOTIFIKASI TANGGAL 1-4 SETIAP BULAN
+    // ==========================================
+    const NOTIF_CACHE = "iuran-notif-state", NOTIF_KEY = "https://iuran-notif.invalid/last";
+    function notifSupported() { return "Notification" in window && "serviceWorker" in navigator && /^https?:$/.test(location.protocol); }
+    function isNotifPeriod(t) { t = t || new Date(); return t.getDate() >= 1 && t.getDate() <= 4; }
+    function notifEnabled() { return notifSupported() && Notification.permission === "granted" && localStorage.getItem("notifEnabled") === "1"; }
+    async function notifGetLast() { try { const c = await caches.open(NOTIF_CACHE); const r = await c.match(NOTIF_KEY); return r ? await r.text() : ""; } catch (e) { return localStorage.getItem("notifLast") || ""; } }
+    async function notifSetLast(v) { try { const c = await caches.open(NOTIF_CACHE); await c.put(NOTIF_KEY, new Response(v)); } catch (e) { localStorage.setItem("notifLast", v); } }
+    function notifMsg() {
+      const t = new Date(); const per = MONTHS[t.getMonth()] + " " + t.getFullYear();
+      if (editorAuth) { const n = stVisible().filter(s => s.status === "Menunggu").length; return n > 0 ? { title: "Validasi setoran iuran", body: `${n} setoran koordinator menunggu validasi Anda. Periode iuran ${per} (tgl 1-4).` } : { title: "Iuran " + per, body: "Periode pembayaran tgl 1-4 sedang berjalan. Belum ada setoran yang menunggu validasi." }; }
+      if (koorAuth) return { title: "Iuran " + per, body: `Ingatkan warga Blok ${koorAuth.grups.join(", ")} untuk membayar, lalu input setorannya di Laporan Harian.` };
+      return { title: "Waktunya bayar iuran " + per, body: "Periode pembayaran iuran bulan ini tanggal 1-4. Jangan lupa setor ke koordinator blok Anda." };
+    }
+    async function pushNotif(m, tag) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(m.title, { body: m.body, icon: "icon-192.png", badge: "icon-192.png", tag: tag, data: { url: "./" } });
+    }
+    async function autoNotify() {
+      try {
+        if (!notifEnabled() || !isNotifPeriod()) return;
+        const today = todayISO(); if ((await notifGetLast()) === today) return;
+        await notifSetLast(today); await pushNotif(notifMsg(), "iuran-" + today);
+      } catch (e) { console.warn("Notifikasi gagal:", e); }
+    }
+    async function registerPeriodicSync() {
+      try {
+        const reg = await navigator.serviceWorker.ready; if (!("periodicSync" in reg)) return;
+        const st = await navigator.permissions.query({ name: "periodic-background-sync" });
+        if (st.state === "granted") await reg.periodicSync.register("iuran-reminder", { minInterval: 12 * 60 * 60 * 1000 });
+      } catch (e) { /* browser tidak mendukung: pengingat tetap muncul saat aplikasi dibuka */ }
+    }
+    async function unregisterPeriodicSync() { try { const reg = await navigator.serviceWorker.ready; if ("periodicSync" in reg) await reg.periodicSync.unregister("iuran-reminder"); } catch (e) {} }
+    async function enableNotif() {
+      if (!notifSupported()) return alert("Browser/perangkat ini belum mendukung notifikasi (atau halaman tidak dibuka lewat https).");
+      const p = await Notification.requestPermission();
+      if (p !== "granted") { updateNotifUI(); return alert("Izin notifikasi tidak diberikan. Aktifkan lewat pengaturan situs di browser."); }
+      localStorage.setItem("notifEnabled", "1"); await registerPeriodicSync(); updateNotifUI(); autoNotify();
+    }
+    async function disableNotif() { localStorage.removeItem("notifEnabled"); await unregisterPeriodicSync(); updateNotifUI(); }
+    function toggleNotif() { notifEnabled() ? disableNotif() : enableNotif(); }
+    async function testNotif() {
+      if (!notifEnabled()) return alert("Aktifkan notifikasi dulu.");
+      try { await pushNotif({ title: "Tes: " + notifMsg().title, body: notifMsg().body }, "iuran-test"); } catch (e) { alert("Gagal menampilkan notifikasi: " + e.message); }
+    }
+    function openNotifModal() { updateNotifUI(); gid("notifModal").classList.replace("hidden", "flex"); }
+    function dismissNotifBanner() { localStorage.setItem("notifBannerDismiss", todayISO()); updateNotifUI(); }
+    function updateNotifUI() {
+      const on = notifEnabled(); gid("notifDot").classList.toggle("hidden", !on);
+      const denied = notifSupported() && Notification.permission === "denied";
+      gid("notifStatus").textContent = !notifSupported() ? "Perangkat ini belum mendukung notifikasi." : denied ? "Izin diblokir. Ubah lewat pengaturan situs di browser." : on ? "Aktif. " + (isNotifPeriod() ? "Hari ini termasuk periode tgl 1-4." : "Pengingat berikutnya muncul tanggal 1.") : "Belum aktif di perangkat ini.";
+      const tb = gid("btnNotifToggle"); tb.textContent = on ? "Matikan" : "Aktifkan"; tb.disabled = !notifSupported() || denied;
+      const show = isNotifPeriod() && localStorage.getItem("notifBannerDismiss") !== todayISO(); const bn = gid("notifBanner");
+      bn.classList.toggle("hidden", !show); bn.classList.toggle("flex", show);
+      if (show) { const m = notifMsg(); gid("notifBannerTitle").textContent = m.title; gid("notifBannerBody").textContent = m.body; gid("notifBannerBtn").classList.toggle("hidden", on || !notifSupported() || denied); }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { updateNotifUI(); autoNotify(); } });
   </script>
 <script>
     // PWA: daftarkan service worker (hanya jalan di http/https)
