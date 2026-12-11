@@ -282,6 +282,7 @@
             <div><h3 class="font-bold text-sm text-slate-700 dark:text-zinc-300"><i class="fa-solid fa-clipboard-check text-indigo-500 dark:text-orange-500 mr-2"></i>Setoran Koordinator Blok</h3><p id="stSub" class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5"></p></div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="stFilter" onchange="renderSetoran()" class="text-xs border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-2 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 font-bold"><option value="Menunggu">Menunggu validasi</option><option value="Disetujui">Disetujui</option><option value="Ditolak">Ditolak</option><option value="ALL">Semua status</option></select>
+              <select id="stSort" onchange="renderSetoran()" class="text-xs border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-2 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 font-bold" title="Urutkan / kelompokkan"><option value="koor">Per koordinator</option><option value="blok">Per blok</option><option value="terbaru">Terbaru</option></select>
               <button id="btnStKoor" onclick="openKoorModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"><i class="fa-solid fa-users-gear mr-1"></i> Kelola Koordinator</button>
               <button id="btnStApproveSel" onclick="approveSelected()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"><i class="fa-solid fa-check-double mr-1"></i> Setujui Terpilih (0)</button>
               <button id="btnStNew" onclick="openSetoranModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Input Setoran</button>
@@ -444,7 +445,7 @@
   <script>
     // ===== KONEKSI KE BACKEND (Google Apps Script Web App) =====
     // Isi dengan URL deployment Web App (berakhiran /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbwXOP5KiCY9K_CP9eK_yVD3gU-tJRR4oGbkwHtoZHZECNVn4L-eIKN4iUYltNZZZDk-pA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw8psO4Lf6SSEETwAczj_4KuqGNSd8lnygothrGkNV3YYSRPUziG7p8GaJ6956FQn5-jg/exec";
 
     // Pengganti google.script.run supaya halaman ini bisa di-host di mana saja
     if (typeof google === "undefined" || !google.script) {
@@ -1041,7 +1042,7 @@
     // ==========================================
     // SETORAN KOORDINATOR BLOK -> VALIDASI BENDAHARA
     // ==========================================
-    let setoranList = []; let koordinatorList = []; let stBusy = false;
+    let setoranList = []; let koordinatorList = []; let stBusy = false; let stGroupIds = [];
     let koorAuth = null; try { koorAuth = JSON.parse(sessionStorage.getItem("koorAuth") || "null"); } catch (e) { koorAuth = null; }
     let loginMode = "bendahara";
     const gid = id => document.getElementById(id);
@@ -1080,30 +1081,56 @@
       if (!loggedIn) return;
       gid("stSub").textContent = editorAuth ? "Setoran yang diinput koordinator blok. Setujui agar masuk ke Database Iuran, atau tolak dengan alasan." : `Masuk sebagai ${koorAuth.nama} (Blok ${koorAuth.grups.join(", ")}). Setoran baru berstatus Menunggu sampai divalidasi bendahara.`;
       gid("btnStNew").classList.toggle("hidden", !koorAuth); gid("btnStKoor").classList.toggle("hidden", !editorAuth); gid("stColChk").classList.toggle("hidden", !editorAuth);
-      const f = gid("stFilter").value;
-      const list = all.filter(s => f === "ALL" || s.status === f).sort((a, b) => String(b.waktuInput).localeCompare(String(a.waktuInput)));
+      const f = gid("stFilter").value, mode = gid("stSort").value;
+      const list = all.filter(s => f === "ALL" || s.status === f);
+      if (mode === "terbaru") list.sort((a, b) => String(b.waktuInput).localeCompare(String(a.waktuInput)));
+      else if (mode === "blok") list.sort((a, b) => String(a.grup).localeCompare(String(b.grup)) || naturalCompare(a.idBlok, b.idBlok));
+      else list.sort((a, b) => String(a.koordinator).localeCompare(String(b.koordinator)) || naturalCompare(a.idBlok, b.idBlok));
+      const rp = n => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
       const sum = list.reduce((t, s) => t + (Number(s.total) || 0), 0);
-      gid("stSummary").textContent = `${list.length} setoran  |  Rp ${sum.toLocaleString("id-ID")}`;
+      const keyOf = s => mode === "blok" ? "Blok " + (s.grup || "-") : (s.koordinator || "-");
+      const grouped = mode !== "terbaru"; const nGrp = grouped ? new Set(list.map(keyOf)).size : 0;
+      gid("stSummary").textContent = `${list.length} setoran${grouped ? "  |  " + nGrp + (mode === "blok" ? " blok" : " koordinator") : ""}  |  ${rp(sum)}`;
       const cols = editorAuth ? 10 : 9;
-      gid("stBody").innerHTML = list.length ? list.map(s => {
-        const chkTd = editorAuth ? `<td class="p-3 pl-4">${s.status === "Menunggu" ? `<input type="checkbox" class="st-chk" data-id="${esc(s.id)}" onchange="stUpdateSel()">` : ""}</td>` : "";
+      stGroupIds = []; let html = "", curKey = null, gi = -1;
+      list.forEach(s => {
+        if (grouped && keyOf(s) !== curKey) {
+          curKey = keyOf(s); gi = stGroupIds.length;
+          const items = list.filter(x => keyOf(x) === curKey), pend = items.filter(x => x.status === "Menunggu");
+          stGroupIds.push(pend.map(x => x.id));
+          const pendSum = pend.reduce((t, x) => t + (Number(x.total) || 0), 0), allSum = items.reduce((t, x) => t + (Number(x.total) || 0), 0);
+          const grupInfo = mode === "koor" ? `<span class="text-[10px] font-bold text-slate-500 dark:text-zinc-400">Blok ${esc([...new Set(items.map(x => x.grup))].join(", "))}</span>` : `<span class="text-[10px] font-bold text-slate-500 dark:text-zinc-400">Koord. ${esc([...new Set(items.map(x => x.koordinator))].join(", "))}</span>`;
+          const gBtns = editorAuth && pend.length ? `<div class="flex items-center gap-2"><button onclick="stGroupAction(${gi},'setuju')" class="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"><i class="fa-solid fa-check-double mr-1"></i>Setujui semua (${pend.length})</button><button onclick="stGroupAction(${gi},'tolak')" class="px-3 py-1.5 text-[11px] font-bold rounded-lg border border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">Tolak semua</button></div>` : "";
+          const gChk = editorAuth && pend.length ? `<input type="checkbox" onchange="stToggleGroup(${gi}, this.checked)" title="Pilih semua yang menunggu di kelompok ini">` : "";
+          html += `<tr data-grp="1" class="bg-indigo-50/70 dark:bg-zinc-800/60 border-t-2 border-indigo-100 dark:border-zinc-700"><td colspan="${cols}" class="p-3"><div class="flex flex-col md:flex-row md:items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-x-3 gap-y-1">${gChk}<span class="font-bold text-sm text-slate-800 dark:text-zinc-100"><i class="fa-solid ${mode === "blok" ? "fa-building" : "fa-user-tie"} text-indigo-500 dark:text-orange-500 mr-1.5"></i>${esc(curKey)}</span>${grupInfo}<span class="text-[11px] font-semibold text-slate-600 dark:text-zinc-300">${items.length} setoran | ${rp(allSum)}</span>${pend.length ? `<span class="lbl-pos ${ST_CHIP.Menunggu}">Menunggu ${pend.length} | ${rp(pendSum)}</span>` : ""}</div>${gBtns}</div></td></tr>`;
+        }
+        const chkTd = editorAuth ? `<td class="p-3 pl-4">${s.status === "Menunggu" ? `<input type="checkbox" class="st-chk" data-id="${esc(s.id)}" data-g="${gi}" onchange="stUpdateSel()">` : ""}</td>` : "";
         let act = "";
         if (editorAuth && s.status === "Menunggu") act = `<button onclick="validateSetoranUI(['${esc(s.id)}'],'setuju')" class="${ST_ICON_BTN}border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/30 dark:hover:bg-emerald-500/10" title="Setujui"><i class="fa-solid fa-check"></i></button> <button onclick="validateSetoranUI(['${esc(s.id)}'],'tolak')" class="${ST_ICON_BTN}border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" title="Tolak"><i class="fa-solid fa-xmark"></i></button>`;
         else if (koorAuth && s.status !== "Disetujui") act = `<button onclick="openSetoranModal('${esc(s.id)}')" class="${ST_ICON_BTN}border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-zinc-700 dark:hover:bg-zinc-800" title="Ubah"><i class="fa-solid fa-pen"></i></button> <button onclick="deleteSetoranUI('${esc(s.id)}')" class="${ST_ICON_BTN}border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" title="Hapus"><i class="fa-solid fa-trash"></i></button>`;
         const note = s.status === "Ditolak" && s.catatan ? `<div class="text-[10px] font-semibold text-rose-600 dark:text-rose-400 mt-1 max-w-[180px] whitespace-normal">Alasan: ${esc(s.catatan)}</div>` : "";
-        return `<tr class="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition">${chkTd}<td class="p-3 font-bold text-indigo-600 dark:text-orange-500 whitespace-nowrap">${esc(s.idBlok)}</td><td class="p-3 font-semibold">${esc(s.nama)}</td><td class="p-3 whitespace-nowrap">${esc(s.tanggal)}</td><td class="p-3 whitespace-nowrap">${esc(formatTglBayar(s.tglBayar) || "-")}</td><td class="p-3">${esc(payLabels(s))}</td><td class="p-3 text-right font-bold text-slate-800 dark:text-zinc-100 whitespace-nowrap">Rp ${(Number(s.total) || 0).toLocaleString("id-ID")}</td><td class="p-3 whitespace-nowrap">${esc(s.koordinator)}</td><td class="p-3"><span class="lbl-pos ${ST_CHIP[s.status] || ""}">${esc(s.status)}</span>${note}</td><td class="p-3 text-center whitespace-nowrap">${act}</td></tr>`;
-      }).join("") : `<tr><td colspan="${cols}" class="p-6 text-center text-slate-400 italic font-semibold">Tidak ada setoran ${f === "ALL" ? "" : "berstatus " + f.toLowerCase()}.</td></tr>`;
+        html += `<tr data-row="1" class="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition">${chkTd}<td class="p-3 font-bold text-indigo-600 dark:text-orange-500 whitespace-nowrap">${esc(s.idBlok)}</td><td class="p-3 font-semibold">${esc(s.nama)}</td><td class="p-3 whitespace-nowrap">${esc(s.tanggal)}</td><td class="p-3 whitespace-nowrap">${esc(formatTglBayar(s.tglBayar) || "-")}</td><td class="p-3">${esc(payLabels(s))}</td><td class="p-3 text-right font-bold text-slate-800 dark:text-zinc-100 whitespace-nowrap">${rp(s.total)}</td><td class="p-3 whitespace-nowrap">${esc(s.koordinator)}</td><td class="p-3"><span class="lbl-pos ${ST_CHIP[s.status] || ""}">${esc(s.status)}</span>${note}</td><td class="p-3 text-center whitespace-nowrap">${act}</td></tr>`;
+      });
+      gid("stBody").innerHTML = html || `<tr><td colspan="${cols}" class="p-6 text-center text-slate-400 italic font-semibold">Tidak ada setoran ${f === "ALL" ? "" : "berstatus " + f.toLowerCase()}.</td></tr>`;
       stUpdateSel(); renderKoorList();
+    }
+    function stToggleGroup(gi, on) { document.querySelectorAll('.st-chk[data-g="' + gi + '"]').forEach(c => c.checked = on); stUpdateSel(); }
+    function stGroupAction(gi, action) {
+      const ids = stGroupIds[gi] || []; if (!ids.length) return;
+      const first = setoranList.find(s => s.id === ids[0]); const mode = gid("stSort").value;
+      validateSetoranUI(ids, action, mode === "blok" ? "Blok " + (first ? first.grup : "") : (first ? first.koordinator : ""));
     }
     function stToggleAll(cb) { document.querySelectorAll(".st-chk").forEach(c => c.checked = cb.checked); stUpdateSel(); }
     function stUpdateSel() { const n = document.querySelectorAll(".st-chk:checked").length; const b = gid("btnStApproveSel"); b.classList.toggle("hidden", !(editorAuth && n > 0)); b.innerHTML = `<i class="fa-solid fa-check-double mr-1"></i> Setujui Terpilih (${n})`; }
     function approveSelected() { const ids = Array.from(document.querySelectorAll(".st-chk:checked")).map(c => c.dataset.id); if (ids.length) validateSetoranUI(ids, "setuju"); }
 
-    function validateSetoranUI(ids, action) {
+    function validateSetoranUI(ids, action, label) {
       if (stBusy || !editorAuth) return;
+      const nominal = ids.reduce((t, id) => { const s = setoranList.find(x => x.id === id); return t + (s ? Number(s.total) || 0 : 0); }, 0);
+      const ringkas = `${ids.length} setoran${label ? " dari " + label : ""} senilai Rp ${nominal.toLocaleString("id-ID")}`;
       let catatan = "";
-      if (action === "tolak") { const r = prompt("Alasan penolakan (akan terlihat oleh koordinator):"); if (r === null) return; if (!r.trim()) return alert("Alasan penolakan wajib diisi."); catatan = r.trim(); }
-      else if (!confirm(`Setujui ${ids.length} setoran? Data akan masuk ke Database Iuran dan muncul di laporan.`)) return;
+      if (action === "tolak") { const r = prompt(`Tolak ${ringkas}.\nAlasan penolakan (akan terlihat oleh koordinator):`); if (r === null) return; if (!r.trim()) return alert("Alasan penolakan wajib diisi."); catatan = r.trim(); }
+      else if (!confirm(`Setujui ${ringkas}?\nData akan masuk ke Database Iuran dan muncul di laporan.`)) return;
       stBusy = true;
       google.script.run.withSuccessHandler(function (res) {
         stBusy = false;
