@@ -204,7 +204,7 @@
                    <th class="p-3 text-right text-emerald-600 dark:text-emerald-500">Uang Masuk</th>
                    <th class="p-3 text-right text-rose-500">Uang Keluar</th>
                    <th class="p-3 text-right text-indigo-600 dark:text-orange-400">Saldo</th>
-                   <th class="p-3 text-center btn-editor-only hidden">Aksi</th>
+                   <th class="p-3 text-center">Bukti</th><th class="p-3 text-center btn-editor-only hidden">Aksi</th>
                  </tr>
                </thead>
                <tbody id="tableBukuKas" class="divide-y divide-slate-100 dark:divide-zinc-800/50 text-slate-700 dark:text-zinc-300 font-medium">
@@ -388,6 +388,12 @@
           </div>
           <div class="mb-4"><label class="block text-xs font-bold text-slate-600 dark:text-zinc-400 mb-1">Keterangan / Rincian Singkat</label><input type="text" id="kasKet" placeholder="Mis: Gaji tukang sampah bulan ini" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-200 rounded-lg text-sm font-medium focus:ring-1 focus:ring-emerald-500"></div>
           <div class="mb-6 p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950"><label id="lblKasNominal" class="block text-xs font-bold text-emerald-600 dark:text-emerald-500 mb-1 uppercase tracking-wider">Nominal Pemasukan (Rp)</label><input type="number" id="kasNominal" placeholder="0" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none"></div>
+          <div id="kasBuktiWrap" class="hidden mb-6">
+            <label class="block text-xs font-bold text-rose-600 dark:text-rose-500 mb-1 uppercase tracking-wider">Bukti Pengeluaran <span class="text-rose-500">*</span></label>
+            <p class="text-[10px] text-slate-500 dark:text-zinc-500 mb-2">Foto nota atau bukti transfer (foto, atau PDF maks 3 MB). Disimpan otomatis di Google Drive.</p>
+            <input type="file" id="kasBuktiInput" accept="image/*,application/pdf" onchange="kasBuktiPick(this)" class="block w-full text-xs text-slate-600 dark:text-zinc-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600 dark:file:bg-zinc-800 dark:file:text-rose-400">
+            <div id="kasBuktiPreview" class="mt-2"></div>
+          </div>
           <div class="flex justify-end gap-2"><button onclick="closeModal('kasModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-bold transition">Batal</button><button onclick="saveKas()" id="btnSaveKas" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold shadow-md transition"><i class="fa-solid fa-save mr-1"></i> Simpan Transaksi</button></div>
         </div>
       </div>
@@ -405,6 +411,19 @@
           <div class="flex justify-between items-center bg-indigo-50 dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 p-3 rounded-lg mb-2"><span class="text-sm font-bold text-indigo-900 dark:text-zinc-400">Total Nominal:</span><span id="stTotal" class="text-lg font-bold text-indigo-700 dark:text-orange-500">Rp 0</span></div>
           <p id="stMsg" class="text-xs font-bold text-emerald-600 dark:text-emerald-500 min-h-[1rem] mb-2"></p>
           <div class="flex flex-wrap justify-end gap-2"><button onclick="closeModal('setoranModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-bold">Tutup</button><button id="btnStAgain" onclick="stSave(true)" class="px-4 py-2 text-sm border border-indigo-300 dark:border-orange-500/40 text-indigo-600 dark:text-orange-500 rounded-lg font-bold hover:bg-indigo-50 dark:hover:bg-zinc-800">Kirim &amp; Tambah Lagi</button><button id="btnStSave" onclick="stSave(false)" class="px-4 py-2 text-sm bg-indigo-600 dark:bg-orange-600 hover:bg-indigo-500 text-white rounded-lg font-bold shadow-md">Kirim ke Bendahara</button></div>
+        </div>
+      </div>
+
+      <!-- MODAL PRATINJAU BUKTI PENGELUARAN -->
+      <input type="file" id="buktiAttachInput" accept="image/*,application/pdf" class="hidden" onchange="attachBuktiChosen(this)">
+      <div id="buktiModal" class="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-5 shadow-2xl my-8 border border-transparent dark:border-zinc-800">
+          <div class="flex justify-between items-start mb-3"><div><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100"><i class="fa-solid fa-receipt text-rose-500 mr-2"></i>Bukti Pengeluaran</h3><p id="buktiCap" class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5"></p></div><button onclick="closeModal('buktiModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+          <div class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2 flex items-center justify-center min-h-[160px]">
+            <img id="buktiImg" alt="Bukti pengeluaran" class="max-h-[60vh] w-auto max-w-full rounded-lg" onerror="this.classList.add('hidden'); document.getElementById('buktiFallback').classList.remove('hidden')">
+            <p id="buktiFallback" class="hidden text-xs text-slate-500 dark:text-zinc-400 text-center px-4">Pratinjau tidak tersedia (mungkin berkas PDF). Buka lewat Google Drive.</p>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2 mt-4"><button id="btnBuktiGanti" onclick="attachBuktiPick()" class="hidden px-4 py-2 text-sm border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 rounded-lg font-bold hover:bg-slate-50 dark:hover:bg-zinc-800"><i class="fa-solid fa-arrows-rotate mr-1"></i>Ganti bukti</button><a id="buktiLink" href="#" target="_blank" rel="noopener" class="px-4 py-2 text-sm bg-indigo-600 dark:bg-orange-600 hover:bg-indigo-500 text-white rounded-lg font-bold shadow-md"><i class="fa-brands fa-google-drive mr-1"></i>Buka di Drive</a></div>
         </div>
       </div>
 
@@ -445,7 +464,7 @@
   <script>
     // ===== KONEKSI KE BACKEND (Google Apps Script Web App) =====
     // Isi dengan URL deployment Web App (berakhiran /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbwXOP5KiCY9K_CP9eK_yVD3gU-tJRR4oGbkwHtoZHZECNVn4L-eIKN4iUYltNZZZDk-pA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw8psO4Lf6SSEETwAczj_4KuqGNSd8lnygothrGkNV3YYSRPUziG7p8GaJ6956FQn5-jg/exec";
 
     // Pengganti google.script.run supaya halaman ini bisa di-host di mana saja
     if (typeof google === "undefined" || !google.script) {
@@ -858,7 +877,7 @@
       allKas.forEach(k => {
         let tglSortValue = new Date(k.timestamp || k.tanggal).getTime(); if(isNaN(tglSortValue)) tglSortValue = 0;
         const bt = parseBulanTahun(k.tanggal, k.timestamp);
-        combinedData.push({ tgl: formatTglKas(k.tanggal), tglSort: tglSortValue, bulan: bt ? bt.bulan : null, tahun: bt ? bt.tahun : null, pos: k.pos, ket: k.keterangan, masuk: k.masuk, keluar: k.keluar, id: k.recordId, type: 'manual' });
+        combinedData.push({ tgl: formatTglKas(k.tanggal), tglSort: tglSortValue, bulan: bt ? bt.bulan : null, tahun: bt ? bt.tahun : null, pos: k.pos, ket: k.keterangan, masuk: k.masuk, keluar: k.keluar, id: k.recordId, type: 'manual', buktiId: k.buktiId || "", buktiUrl: k.buktiUrl || "" });
       });
 
       combinedData.sort((a, b) => a.tglSort - b.tglSort);
@@ -896,12 +915,11 @@
 
       document.getElementById("kasTotalMasuk").innerText = "Rp " + totalMasukVal.toLocaleString('id-ID'); document.getElementById("kasTotalKeluar").innerText = "Rp " + totalKeluarVal.toLocaleString('id-ID'); document.getElementById("kasTotalSaldo").innerText = "Rp " + runningBalance.toLocaleString('id-ID');
 
-      if(filterData.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400 italic font-semibold">Belum ada transaksi tercatat pada filter ini.</td></tr>`; } else { filterData.forEach(d => { const colorClass = POS_COLORS[d.pos] || POS_COLORS["Lainnya"]; let actBtn = "-"; if(editorAuth && d.type === 'manual') actBtn = `<button onclick="deleteKas('${d.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 dark:bg-zinc-800 p-1.5 rounded" title="Hapus"><i class="fa-solid fa-trash text-[10px]"></i></button>`; else if (editorAuth && d.type === 'auto') actBtn = `<span class="text-[9px] text-slate-400 dark:text-zinc-500 italic">Otomatis</span>`; tbody.innerHTML += `<tr class="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition border-b border-slate-100 dark:border-zinc-800/50"><td class="p-3 pl-5 text-slate-600 dark:text-zinc-400 whitespace-nowrap"><i class="fa-regular fa-calendar mr-1.5"></i>${d.tgl}</td><td class="p-3"><span class="lbl-pos ${colorClass}">${d.pos}</span></td><td class="p-3 font-semibold text-slate-800 dark:text-zinc-200">${d.ket}</td><td class="p-3 text-right font-bold text-emerald-600 dark:text-emerald-500">${d.masuk > 0 ? '+ Rp ' + d.masuk.toLocaleString('id-ID') : '-'}</td><td class="p-3 text-right font-bold text-rose-500">${d.keluar > 0 ? '- Rp ' + d.keluar.toLocaleString('id-ID') : '-'}</td><td class="p-3 text-right font-extrabold text-indigo-700 dark:text-orange-500">Rp ${d.sisaSaldo.toLocaleString('id-ID')}</td><td class="p-3 text-center btn-editor-only ${editorAuth?'':'hidden'}">${actBtn}</td></tr>`; }); }
+      if(filterData.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic font-semibold">Belum ada transaksi tercatat pada filter ini.</td></tr>`; } else { filterData.forEach(d => { const colorClass = POS_COLORS[d.pos] || POS_COLORS["Lainnya"]; let actBtn = "-"; const buktiCell = kasBuktiCell(d); if(editorAuth && d.type === 'manual') actBtn = `<button onclick="deleteKas('${d.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 dark:bg-zinc-800 p-1.5 rounded" title="Hapus"><i class="fa-solid fa-trash text-[10px]"></i></button>`; else if (editorAuth && d.type === 'auto') actBtn = `<span class="text-[9px] text-slate-400 dark:text-zinc-500 italic">Otomatis</span>`; tbody.innerHTML += `<tr class="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition border-b border-slate-100 dark:border-zinc-800/50"><td class="p-3 pl-5 text-slate-600 dark:text-zinc-400 whitespace-nowrap"><i class="fa-regular fa-calendar mr-1.5"></i>${d.tgl}</td><td class="p-3"><span class="lbl-pos ${colorClass}">${d.pos}</span></td><td class="p-3 font-semibold text-slate-800 dark:text-zinc-200">${d.ket}</td><td class="p-3 text-right font-bold text-emerald-600 dark:text-emerald-500">${d.masuk > 0 ? '+ Rp ' + d.masuk.toLocaleString('id-ID') : '-'}</td><td class="p-3 text-right font-bold text-rose-500">${d.keluar > 0 ? '- Rp ' + d.keluar.toLocaleString('id-ID') : '-'}</td><td class="p-3 text-right font-extrabold text-indigo-700 dark:text-orange-500">Rp ${d.sisaSaldo.toLocaleString('id-ID')}</td><td class="p-3 text-center">${buktiCell}</td><td class="p-3 text-center btn-editor-only ${editorAuth?'':'hidden'}">${actBtn}</td></tr>`; }); }
     }
 
-    function openKasModal() { document.getElementById("kasModal").classList.replace("hidden", "flex"); document.getElementById("kasTgl").value = ""; document.getElementById("kasKet").value = ""; document.getElementById("kasNominal").value = ""; document.querySelector('input[name="kasType"][value="masuk"]').checked = true; toggleKasInput(); }
-    function toggleKasInput() { const type = document.querySelector('input[name="kasType"]:checked').value; const lbl = document.getElementById("lblKasNominal"); const input = document.getElementById("kasNominal"); if(type === 'masuk') { lbl.innerText = "Nominal Uang Masuk (Rp)"; lbl.className = "block text-xs font-bold text-emerald-600 dark:text-emerald-500 mb-1 uppercase"; input.className = "w-full px-3 py-2 border border-emerald-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none"; } else { lbl.innerText = "Nominal Pengeluaran (Rp)"; lbl.className = "block text-xs font-bold text-rose-600 dark:text-rose-500 mb-1 uppercase"; input.className = "w-full px-3 py-2 border border-rose-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-rose-500 outline-none"; } }
-    function saveKas() { const type = document.querySelector('input[name="kasType"]:checked').value; const tgl = document.getElementById("kasTgl").value.trim(); const pos = document.getElementById("kasPos").value; const ket = document.getElementById("kasKet").value.trim(); const nom = Number(document.getElementById("kasNominal").value); if(!ket || nom <= 0) return alert("Mohon lengkapi Keterangan & Nominal Pemasukan/Pengeluaran dengan benar!"); const payload = { customTanggal: tgl, pos: pos, keterangan: ket, masuk: type==='masuk'?nom:0, keluar: type==='keluar'?nom:0 }; const btn = document.getElementById("btnSaveKas"); btn.disabled = true; btn.innerText = "Loading..."; google.script.run.withSuccessHandler(()=>{ btn.disabled = false; btn.innerHTML = "<i class='fa-solid fa-save mr-1'></i> Simpan Transaksi"; closeModal("kasModal"); loadData(); }).withFailureHandler((e)=>{ alert(e.message); btn.disabled = false; btn.innerHTML = "<i class='fa-solid fa-save mr-1'></i> Simpan Transaksi"; }).addKasTransaction(editorAuth, payload); }
+    function openKasModal() { kasBuktiReset(); document.getElementById("kasModal").classList.replace("hidden", "flex"); document.getElementById("kasTgl").value = ""; document.getElementById("kasKet").value = ""; document.getElementById("kasNominal").value = ""; document.querySelector('input[name="kasType"][value="masuk"]').checked = true; toggleKasInput(); }
+    function toggleKasInput() { const type = document.querySelector('input[name="kasType"]:checked').value; document.getElementById("kasBuktiWrap").classList.toggle("hidden", type !== 'keluar'); const lbl = document.getElementById("lblKasNominal"); const input = document.getElementById("kasNominal"); if(type === 'masuk') { lbl.innerText = "Nominal Uang Masuk (Rp)"; lbl.className = "block text-xs font-bold text-emerald-600 dark:text-emerald-500 mb-1 uppercase"; input.className = "w-full px-3 py-2 border border-emerald-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none"; } else { lbl.innerText = "Nominal Pengeluaran (Rp)"; lbl.className = "block text-xs font-bold text-rose-600 dark:text-rose-500 mb-1 uppercase"; input.className = "w-full px-3 py-2 border border-rose-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 rounded-lg text-lg font-bold focus:ring-2 focus:ring-rose-500 outline-none"; } }
     function deleteKas(id) { if(!confirm("Hapus catatan transaksi kas ini?")) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(e=>alert(e.message)).deleteKasTransaction(editorAuth, id); }
 
     function onSelectBlokChange() { const sel = document.getElementById("selBlok"); const manual = document.getElementById("inpBlokManual"); const inpNama = document.getElementById("inpNama"); if (sel.value === "__NEW__") { manual.classList.remove("hidden"); manual.value = ""; manual.focus(); inpNama.value = ""; } else { manual.classList.add("hidden"); manual.value = ""; inpNama.value = (sel.value && blockToNameMap[sel.value]) ? blockToNameMap[sel.value] : ""; } }
@@ -1038,6 +1056,78 @@
     }
 
     function deleteRecord(recordId) { if (!confirm("Hapus Iuran ini?")) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(err => alert(err.message)).deletePayment(editorAuth, recordId); }
+
+    // ==========================================
+    // BUKTI PENGELUARAN (foto nota / bukti transfer -> Google Drive)
+    // ==========================================
+    let kasBukti = null, kasBuktiBusy = false, buktiAttachId = "";
+    const BUKTI_MAX_PX = 1600, BUKTI_PDF_MAX = 3 * 1024 * 1024;
+
+    function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Gagal membaca file.")); r.readAsDataURL(file); }); }
+    // Foto diperkecil (maks 1600px, JPEG 80%) supaya upload cepat & hemat kuota Drive; PDF dikirim apa adanya
+    async function fileToBukti(file) {
+      if (file.type === "application/pdf") {
+        if (file.size > BUKTI_PDF_MAX) throw new Error("PDF terlalu besar (maks 3 MB). Gunakan foto atau screenshot bukti.");
+        const u = await readAsDataURL(file); return { name: file.name, mime: "application/pdf", data: u.split(",")[1], preview: "" };
+      }
+      if (!/^image\//.test(file.type)) throw new Error("File harus berupa foto atau PDF.");
+      const url = await readAsDataURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Foto tidak bisa dibaca. Coba format JPG atau PNG.")); i.src = url; });
+      const sc = Math.min(1, BUKTI_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+      const cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height);
+      const out = c.toDataURL("image/jpeg", 0.8);
+      return { name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", data: out.split(",")[1], preview: out };
+    }
+    function kasBuktiReset() { kasBukti = null; kasBuktiBusy = false; const i = gid("kasBuktiInput"); if (i) i.value = ""; kasBuktiRender("") ; }
+    function kasBuktiRender(msg) {
+      const el = gid("kasBuktiPreview"); if (!el) return;
+      if (msg) { el.innerHTML = `<p class="text-xs font-semibold text-slate-500 dark:text-zinc-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${esc(msg)}</p>`; return; }
+      if (!kasBukti) { el.innerHTML = ""; return; }
+      const kb = Math.round(kasBukti.data.length * 0.75 / 1024);
+      el.innerHTML = `<div class="flex items-center gap-3 p-2 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10">${kasBukti.preview ? `<img src="${kasBukti.preview}" class="w-14 h-14 object-cover rounded-md border border-white dark:border-zinc-700" alt="">` : '<i class="fa-solid fa-file-pdf text-3xl text-rose-500 mx-2"></i>'}<div class="min-w-0"><p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 truncate">${esc(kasBukti.name)}</p><p class="text-[10px] text-emerald-600 dark:text-emerald-500">Siap diunggah | ${kb} KB</p></div></div>`;
+    }
+    async function kasBuktiPick(inp) {
+      const f = inp.files && inp.files[0]; kasBukti = null; if (!f) return kasBuktiRender("");
+      kasBuktiBusy = true; kasBuktiRender("Memproses foto...");
+      try { kasBukti = await fileToBukti(f); } catch (e) { alert(e.message || e); inp.value = ""; }
+      kasBuktiBusy = false; kasBuktiRender("");
+    }
+    function kasBuktiCell(d) {
+      if (d.type !== "manual" || !(d.keluar > 0)) return '<span class="text-slate-300 dark:text-zinc-600">-</span>';
+      if (d.buktiId) return `<button onclick="openBukti('${esc(d.id)}')" class="text-[11px] font-bold text-indigo-600 dark:text-orange-500 bg-indigo-50 dark:bg-zinc-800 hover:bg-indigo-100 dark:hover:bg-zinc-700 px-2 py-1 rounded-md whitespace-nowrap" title="Lihat bukti"><i class="fa-solid fa-receipt mr-1"></i>Lihat</button>`;
+      return editorAuth ? `<button onclick="attachBuktiPick('${esc(d.id)}')" class="text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 px-2 py-1 rounded-md whitespace-nowrap" title="Pengeluaran ini belum punya bukti"><i class="fa-solid fa-upload mr-1"></i>Unggah</button>` : '<span class="text-[10px] italic font-semibold text-amber-600 dark:text-amber-500 whitespace-nowrap">Belum ada</span>';
+    }
+    function openBukti(id) {
+      const k = allKas.find(x => x.recordId === id); if (!k || !k.buktiId) return;
+      buktiAttachId = id;
+      const img = gid("buktiImg"); img.classList.remove("hidden"); gid("buktiFallback").classList.add("hidden");
+      img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(k.buktiId) + "&sz=w1400";
+      gid("buktiCap").textContent = `${formatTglKas(k.tanggal)} | ${k.pos} | ${k.keterangan} | Rp ${(Number(k.keluar) || 0).toLocaleString("id-ID")}`;
+      gid("buktiLink").href = k.buktiUrl || ("https://drive.google.com/file/d/" + k.buktiId + "/view");
+      gid("btnBuktiGanti").classList.toggle("hidden", !editorAuth);
+      gid("buktiModal").classList.replace("hidden", "flex");
+    }
+    function attachBuktiPick(id) { if (!editorAuth) return; if (id) buktiAttachId = id; const i = gid("buktiAttachInput"); i.value = ""; i.click(); }
+    async function attachBuktiChosen(inp) {
+      const f = inp.files && inp.files[0]; inp.value = ""; if (!f || !buktiAttachId || !editorAuth) return;
+      document.body.style.cursor = "progress";
+      try {
+        const b = await fileToBukti(f);
+        await new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).attachBuktiKas(editorAuth, buktiAttachId, { name: b.name, mime: b.mime, data: b.data }));
+        closeModal("buktiModal"); loadData();
+      } catch (e) { alert(e.message || e); } finally { document.body.style.cursor = ""; }
+    }
+    function saveKas() {
+      const type = document.querySelector('input[name="kasType"]:checked').value; const tgl = gid("kasTgl").value.trim(); const pos = gid("kasPos").value; const ket = gid("kasKet").value.trim(); const nom = Number(gid("kasNominal").value);
+      if (!ket || nom <= 0) return alert("Mohon lengkapi Keterangan & Nominal Pemasukan/Pengeluaran dengan benar!");
+      if (type === "keluar") { if (kasBuktiBusy) return alert("Foto bukti masih diproses, tunggu sebentar."); if (!kasBukti) return alert("Setiap pengeluaran wajib dilampiri foto nota atau bukti transfer."); }
+      const payload = { customTanggal: tgl, pos: pos, keterangan: ket, masuk: type === "masuk" ? nom : 0, keluar: type === "keluar" ? nom : 0 };
+      if (type === "keluar") payload.bukti = { name: kasBukti.name, mime: kasBukti.mime, data: kasBukti.data };
+      const btn = gid("btnSaveKas"), reset = () => { btn.disabled = false; btn.innerHTML = "<i class='fa-solid fa-save mr-1'></i> Simpan Transaksi"; };
+      btn.disabled = true; btn.innerText = type === "keluar" ? "Mengunggah bukti..." : "Loading...";
+      google.script.run.withSuccessHandler(() => { reset(); closeModal("kasModal"); loadData(); }).withFailureHandler(e => { alert(e.message); reset(); }).addKasTransaction(editorAuth, payload);
+    }
 
     // ==========================================
     // SETORAN KOORDINATOR BLOK -> VALIDASI BENDAHARA
