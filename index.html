@@ -69,11 +69,12 @@
         </div>
       </div>
       <div class="max-w-7xl mx-auto px-4 flex gap-4 sm:gap-6 mt-1 overflow-x-auto hide-scroll">
-        <button onclick="switchTab('dashboard')" id="tabDashboard" class="py-2.5 text-sm font-bold text-indigo-600 dark:text-orange-500 border-b-2 border-indigo-600 dark:border-orange-500 transition whitespace-nowrap">1. Pengawasan Warga</button>
-        <button onclick="switchTab('rekap')" id="tabRekap" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">2. Rekap Global & Buku Kas</button>
-        <button onclick="switchTab('harian')" id="tabHarian" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">3. Laporan Harian<span id="badgeSetoran" class="hidden ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">0</span></button>
-        <button onclick="switchTab('galeri')" id="tabGaleri" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">4. Galeri Kegiatan</button>
-        <span class="btn-editor-only hidden flex"><button onclick="switchTab('rumah')" id="tabRumah" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">5. Data Warga</button></span>
+        <button onclick="switchTab('galeri')" id="tabGaleri" class="py-2.5 text-sm font-bold text-indigo-600 dark:text-orange-500 border-b-2 border-indigo-600 dark:border-orange-500 transition whitespace-nowrap">1. Galeri Kegiatan</button>
+        <button onclick="switchTab('dashboard')" id="tabDashboard" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">2. Pengawasan Warga</button>
+        <button onclick="switchTab('rekap')" id="tabRekap" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">3. Rekap Global & Buku Kas</button>
+        <button onclick="switchTab('harian')" id="tabHarian" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">4. Laporan Harian<span id="badgeSetoran" class="hidden ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">0</span></button>
+        
+        <span id="wgTab" class="hidden flex"><button onclick="switchTab('rumah')" id="tabRumah" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">5. Data Warga</button></span>
       </div>
     </header>
 
@@ -86,7 +87,7 @@
       </div>
       
       <!-- 1. DASHBOARD PENGAWASAN IURAN -->
-      <div id="viewDashboard" class="flex flex-col gap-6 fade-in">
+      <div id="viewDashboard" class="hidden flex flex-col gap-6 fade-in">
         
         
         <div class="flex justify-end">
@@ -337,14 +338,14 @@
       <div id="loginModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white dark:bg-zinc-900 border border-transparent dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-xl">
           <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-slate-800 dark:text-zinc-100">Login Pengurus</h3><button onclick="closeModal('loginModal')" class="text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"><i class="fa-solid fa-xmark"></i></button></div>
-          <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-zinc-800 mb-4 text-xs font-bold"><button id="lmBend" onclick="setLoginMode('bendahara')" class="py-1.5 rounded-md">Bendahara</button><button id="lmKoor" onclick="setLoginMode('koor')" class="py-1.5 rounded-md">Koordinator Blok</button><button id="lmFeed" onclick="setLoginMode('feed')" class="py-1.5 rounded-md">Sekretaris / Kreatif</button></div>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-zinc-800 mb-4 text-xs font-bold"><button id="lmBend" onclick="setLoginMode('bendahara')" class="py-1.5 rounded-md">Bendahara</button><button id="lmKoor" onclick="setLoginMode('koor')" class="py-1.5 rounded-md">Koordinator Blok</button><button id="lmFeed" onclick="setLoginMode('feed')" class="py-1.5 rounded-md">Pengurus RT</button></div>
           <div id="loginBend"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-4 font-medium">Masukkan sandi rahasia bendahara / editor.</p>
           <input type="password" id="editorPasswordInput" placeholder="Password..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500"></div>
           <div id="loginKoor" class="hidden"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-3 font-medium">Pilih nama Anda lalu masukkan PIN dari bendahara.</p>
             <select id="loginKoorNama" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200 mb-3"></select>
             <input type="password" id="loginKoorPin" placeholder="PIN..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500"></div>
           <div id="loginFd" class="hidden"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-3 font-medium">Pilih jabatan lalu masukkan sandi.</p>
-            <select id="fdPeran" aria-label="Jabatan" class="wg-in w-full mb-3"><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option></select>
+            <select id="fdPeran" aria-label="Jabatan" class="wg-in w-full mb-3"><option value="ketua">Ketua RT</option><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option></select>
             <input id="fdSandi" type="password" autocomplete="off" placeholder="Sandi..." class="wg-in w-full mb-4" onkeydown="if(event.key==='Enter')fdMasuk()"></div>
           <div class="flex justify-end gap-2">
             <button onclick="closeModal('loginModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-medium transition">Batal</button>
@@ -447,13 +448,8 @@
       </div>
 
       <div id="viewRumah" class="hidden flex flex-col gap-4">
-        <div id="wgGembok" class="max-w-sm mx-auto w-full flex flex-col gap-3 py-8">
-          <label for="wgSandi" class="font-bold text-slate-800 dark:text-zinc-100">Sandi data warga</label>
-          <input id="wgSandi" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')wgMuat()" class="wg-in">
-          <button onclick="wgMuat()" class="wg-btn">Buka data warga</button>
-        </div>
-        <div id="wgIsi" class="hidden flex-col gap-4">
-          <div class="flex flex-wrap gap-2"><input id="wgCari" oninput="wgRender()" placeholder="Cari rumah atau nama" class="wg-in flex-1"><button onclick="wgForm()" class="wg-btn">Tambah warga</button><button onclick="wargaKunci()" class="wg-in">Kunci</button></div>
+        <div id="wgIsi" class="flex flex-col gap-4">
+          <div class="flex flex-wrap gap-2"><input id="wgCari" oninput="wgRender()" placeholder="Cari rumah atau nama" class="wg-in flex-1"><button onclick="wgForm()" class="wg-btn">Tambah warga</button></div>
           <div id="wgForm" class="hidden grid sm:grid-cols-2 gap-2 p-4 rounded-xl border border-slate-200 dark:border-zinc-700">
             <input id="wg_id" type="hidden">
             <input id="wg_rumah" placeholder="Nomor rumah, mis. A1" class="wg-in"><input id="wg_nama" placeholder="Nama lengkap" class="wg-in">
@@ -466,7 +462,7 @@
         </div>
       </div>
 
-      <div id="viewGaleri" class="hidden">
+      <div id="viewGaleri">
         <section id="feedSection" aria-label="Kabar penggunaan kas RT">
           <div class="flex items-baseline justify-between mb-3"><h2 class="font-bold text-lg text-slate-800 dark:text-zinc-100">Uang RT dipakai untuk apa</h2><button id="feedToggle" onclick="feedSemua=!feedSemua;renderFeed()" class="text-sm font-bold text-emerald-600"></button></div>
           <div class="mb-3">
@@ -476,7 +472,7 @@
               <div class="flex gap-2"><button id="fdKirim" onclick="fdUnggah()" class="wg-btn">Tambah foto</button></div>
             </div>
           </div>
-          <div id="feedList"></div>
+          <div id="feedList"><p class="text-sm text-slate-500">Memuat foto...</p></div>
         </section>
       </div>
 
@@ -504,7 +500,7 @@
   <script>
     // ===== KONEKSI KE BACKEND (Google Apps Script Web App) =====
     // Isi dengan URL deployment Web App (berakhiran /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbwRRWYsIlZCliItkhJ_JBnCiDN3USIBb0Fmrz_tuSJeJJGVGRrkTdCFUDiqEhIHH4W4pA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyUuDqoXOVV4lUmREytXW0mWX_KL9tYy83BRyg26NeLAL5sqzp_oZR1GX4zIPR01gCLww/exec";
 
     // Pengganti google.script.run supaya halaman ini bisa di-host di mana saja
     if (typeof google === "undefined" || !google.script) {
@@ -547,7 +543,7 @@
       const inactClass = "py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent whitespace-nowrap transition";
       Object.keys(views).forEach(k => { document.getElementById(views[k]).classList.add("hidden"); document.getElementById(tabs[k]).className = inactClass; });
       document.getElementById(views[tabId]).classList.remove("hidden"); document.getElementById(tabs[tabId]).className = actClass;
-      if (tabId === "dashboard") renderDashboard(); else if (tabId === "rekap") { renderRekap(); renderBukuKas(); } else if (tabId === "harian") renderHarian(); else if (tabId === "galeri") renderFeed();
+      if (tabId === "dashboard") renderDashboard(); else if (tabId === "rekap") { renderRekap(); renderBukuKas(); } else if (tabId === "harian") renderHarian(); else if (tabId === "galeri") renderFeed(); else if (tabId === "rumah") wgMuat();
     }
 
     const DEFAULT_FEES = { sampah: 25000, pju: 10000, uangMeja: 10000, kas: 5000, keamanan: 5000, sosial: 5000 };
@@ -600,21 +596,24 @@
 
     window.onload = function() { document.getElementById("inpTahun").value = selectedYear; checkAuthState(); loadData(); };
 
+    function bolehWarga() { return !!fdAuth && (fdAuth.peran === "ketua" || fdAuth.peran === "sekretaris"); }
+    function bolehFeed() { return !!fdAuth; }
     function checkAuthState() {
       const controls = document.getElementById("editorControls"); const btnLogin = document.getElementById("btnLoginModal");
       const editorBtns = document.querySelectorAll(".btn-editor-only");
       if (editorAuth || koorAuth) { fdAuth = null; sessionStorage.removeItem("fdAuth"); }
       const loggedIn = !!(editorAuth || koorAuth || fdAuth);
-      const fdNama = fdAuth ? (fdAuth.peran === "kreatif" ? "Seksi Kreatif" : "Sekretaris") : "";
-      const fdF = document.getElementById("fdForm"); fdF.classList.toggle("hidden", !fdAuth); fdF.classList.toggle("flex", !!fdAuth);
-      document.getElementById("fdSiapa").textContent = fdNama ? "Masuk sebagai " + fdNama : "";
+      const fdNama = fdAuth ? { ketua: "Ketua RT", sekretaris: "Sekretaris", kreatif: "Seksi Kreatif" }[fdAuth.peran] : "";
+      document.getElementById("wgTab").classList.toggle("hidden", !bolehWarga());
+      const fdF = document.getElementById("fdForm"); fdF.classList.toggle("hidden", !bolehFeed()); fdF.classList.toggle("flex", bolehFeed());
+      document.getElementById("fdSiapa").textContent = bolehFeed() ? "Masuk sebagai " + fdNama : "";
       if (typeof renderFeed === "function") renderFeed();
       controls.classList.toggle("hidden", !loggedIn); btnLogin.classList.toggle("hidden", loggedIn);
       editorBtns.forEach(e => e.classList.toggle("hidden", !editorAuth));
       const rb = document.getElementById("roleBadge"); rb.textContent = editorAuth ? "Bendahara" : koorAuth ? "Koord. " + koorAuth.grups.join("/") : fdNama; rb.classList.toggle("hidden", !loggedIn);
       if(allPayments.length > 0) { renderDashboard(); renderBukuKas(); }
       renderSetoran(); updateNotifUI();
-      if (!editorAuth && typeof wargaKunci === "function") { wargaKunci(); if (!document.getElementById("viewRumah").classList.contains("hidden")) switchTab("dashboard"); }
+      if (!bolehWarga() && typeof wargaKunci === "function") { wargaKunci(); if (!document.getElementById("viewRumah").classList.contains("hidden")) switchTab("galeri"); }
     }
 
     function openLoginModal() { document.getElementById("editorPasswordInput").value = ""; document.getElementById("loginKoorPin").value = ""; document.getElementById("fdSandi").value = ""; setLoginMode(loginMode); document.getElementById("loginModal").classList.replace("hidden", "flex"); }
@@ -626,9 +625,9 @@
       document.getElementById("loadingState").classList.remove("hidden"); document.getElementById("dashboardGrid").classList.add("hidden");
       google.script.run.withSuccessHandler(function(data) {
           allPayments = data.iuran || []; allKas = data.kas || []; setoranList = data.setoran || []; koordinatorList = data.koordinator || [];
-          processGroupedData(); feedPosts = data.feed || []; renderFeed(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
+          processGroupedData(); feedPosts = data.feed || []; feedSiap = true; renderFeed(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
           document.getElementById("loadingState").classList.add("hidden"); document.getElementById("dashboardGrid").classList.remove("hidden");
-        }).withFailureHandler(function(err) { document.getElementById("loadingState").innerHTML = `<p class="text-rose-500 font-bold drop-shadow-md">Gagal memuat: ${err.message}</p>`; }).getAllData();
+        }).withFailureHandler(function(err) { document.getElementById("feedList").textContent = "Gagal memuat: " + err.message + ". Muat ulang halaman."; document.getElementById("loadingState").innerHTML = `<p class="text-rose-500 font-bold drop-shadow-md">Gagal memuat: ${err.message}</p>`; }).getAllData();
     }
 
     function processGroupedData() {
@@ -1425,13 +1424,14 @@
 <script>
   // ===== FEED FOTO PENGGUNAAN KAS =====
   var feedSemua = false;
-  var feedPosts = [];
+  var feedPosts = [], feedSiap = false;
   function renderFeed() {
+    if (!feedSiap) return;
     const el = id => document.getElementById(id);
     const sembunyi = new Set(feedPosts.filter(p => p.status === "sembunyi").map(p => p.id));
     const kas = allKas.filter(k => k.keluar > 0 && k.buktiId).map(k => ({ id: k.recordId, fileId: k.buktiId, judul: k.pos, tanggal: k.tanggal, waktu: String(k.timestamp), keterangan: k.keterangan, nominal: k.keluar, hilang: sembunyi.has(k.recordId) }));
     const post = feedPosts.filter(p => p.status === "tampil").map(p => Object.assign({ tanggal: new Date(p.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) }, p));
-    const data = kas.concat(post).filter(x => fdAuth || !x.hilang).sort((a, b) => b.waktu.localeCompare(a.waktu));
+    const data = kas.concat(post).filter(x => bolehFeed() || !x.hilang).sort((a, b) => b.waktu.localeCompare(a.waktu));
     el("feedToggle").textContent = feedSemua ? "Ringkas" : "Lihat semua (" + data.length + ")";
     el("feedList").className = feedSemua ? "flex flex-col gap-5 max-w-md mx-auto" : "flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2";
     el("feedList").innerHTML = (feedSemua ? data : data.slice(0, 10)).map(k => `
@@ -1439,7 +1439,7 @@
         <header class="flex items-center gap-2 p-3"><img src="icon-192.png" alt="" class="w-8 h-8 rounded-full"><div class="min-w-0"><p class="text-sm font-bold truncate text-slate-800 dark:text-zinc-100">${esc(k.judul)}</p><p class="text-xs text-slate-500">${esc(k.tanggal)}</p></div></header>
         <a href="https://drive.google.com/file/d/${encodeURIComponent(k.fileId)}/view" target="_blank" rel="noopener" class="block aspect-square bg-slate-100 dark:bg-zinc-800"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(k.fileId)}&sz=w800" alt="${esc(k.judul)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover ${k.hilang ? "opacity-30" : ""}"></a>
         <div class="p-3">${k.nominal ? `<p class="font-bold text-slate-800 dark:text-zinc-100">Rp ${Number(k.nominal).toLocaleString("id-ID")}</p>` : ""}<p class="text-sm text-slate-600 dark:text-zinc-400 break-words">${esc(k.keterangan)}</p>
-        ${fdAuth ? `<button class="mt-2 text-sm font-bold ${k.hilang ? "text-emerald-600" : "text-rose-600"}" onclick="fdUbah('${k.hilang ? "restoreFeed" : "removeFeed"}','${esc(k.id)}')">${k.hilang ? "Tampilkan lagi" : k.nominal ? "Sembunyikan dari feed" : "Hapus foto"}</button>` : ""}</div>
+        ${bolehFeed() ? `<button class="mt-2 text-sm font-bold ${k.hilang ? "text-emerald-600" : "text-rose-600"}" onclick="fdUbah('${k.hilang ? "restoreFeed" : "removeFeed"}','${esc(k.id)}')">${k.hilang ? "Tampilkan lagi" : k.nominal ? "Sembunyikan dari feed" : "Hapus foto"}</button>` : ""}</div>
       </article>`).join("") || "<p class='text-sm text-slate-500'>Belum ada foto.</p>";
   }
   function fdMasuk() {
@@ -1467,14 +1467,13 @@
   }
 
   // ===== DATA WARGA (sandi & data hanya di memori) =====
-  var wgSandiAktif = "", wgData = [];
+  var wgData = [];
   const wgEl = id => document.getElementById(id);
   function wgGagal(e) { alert(e.message); }
-  function wgTampil(buka) { wgEl("wgGembok").classList.toggle("hidden", buka); wgEl("wgIsi").classList.toggle("hidden", !buka); wgEl("wgIsi").classList.toggle("flex", buka); }
-  function wargaKunci() { wgSandiAktif = ""; wgData = []; wgEl("wgList").innerHTML = ""; wgEl("wgForm").classList.add("hidden"); ["wg_id","wg_rumah","wg_nama","wg_kk","wg_nik","wgSandi"].forEach(i => wgEl(i).value = ""); wgTampil(false); }
+  function wargaKunci() { wgData = []; wgEl("wgList").innerHTML = ""; wgEl("wgForm").classList.add("hidden"); ["wg_id","wg_rumah","wg_nama","wg_kk","wg_nik","wgCari"].forEach(i => wgEl(i).value = ""); wgEl("wgRingkas").textContent = ""; }
   function wgMuat() {
-    const s = wgSandiAktif || wgEl("wgSandi").value;
-    google.script.run.withSuccessHandler(d => { if (!editorAuth) return; wgSandiAktif = s; wgData = d; wgEl("wgSandi").value = ""; wgTampil(true); wgRender(); }).withFailureHandler(wgGagal).getWarga(s);
+    if (!bolehWarga()) return;
+    google.script.run.withSuccessHandler(d => { if (!bolehWarga()) return; wgData = d; wgRender(); }).withFailureHandler(wgGagal).getWarga(fdAuth.peran, fdAuth.sandi);
   }
   function wgRender() {
     const q = wgEl("wgCari").value.toLowerCase(), rumah = {};
@@ -1495,9 +1494,9 @@
   function wgSimpan() {
     const d = {}; ["id","rumah","nama","kk","nik","hubungan"].forEach(f => d[f] = wgEl("wg_" + f).value.trim());
     const b = wgEl("wgSimpan"); b.disabled = true;
-    google.script.run.withSuccessHandler(() => { b.disabled = false; wgEl("wgForm").classList.add("hidden"); wgMuat(); }).withFailureHandler(e => { b.disabled = false; wgGagal(e); }).saveWarga(wgSandiAktif, d);
+    google.script.run.withSuccessHandler(() => { b.disabled = false; wgEl("wgForm").classList.add("hidden"); wgMuat(); }).withFailureHandler(e => { b.disabled = false; wgGagal(e); }).saveWarga(fdAuth.peran, fdAuth.sandi, d);
   }
-  function wgHapus(id) { if (confirm("Hapus data warga ini?")) google.script.run.withSuccessHandler(wgMuat).withFailureHandler(wgGagal).deleteWarga(wgSandiAktif, id); }
+  function wgHapus(id) { if (confirm("Hapus data warga ini?")) google.script.run.withSuccessHandler(wgMuat).withFailureHandler(wgGagal).deleteWarga(fdAuth.peran, fdAuth.sandi, id); }
 </script>
 </body>
 </html>
