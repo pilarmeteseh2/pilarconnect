@@ -75,6 +75,7 @@
         <button onclick="switchTab('harian')" id="tabHarian" class="py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent transition whitespace-nowrap">4. Laporan Harian<span id="badgeSetoran" class="hidden ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">0</span></button>
         
         <span id="wgTab" class="hidden flex"><button onclick="switchTab('rumah')" id="tabRumah" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">5. Data Warga</button></span>
+        <span id="admTab" class="hidden flex"><button onclick="switchTab('admin')" id="tabAdmin" class="py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent whitespace-nowrap">6. Kelola Pengguna</button></span>
       </div>
     </header>
 
@@ -287,7 +288,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <select id="stFilter" onchange="renderSetoran()" class="text-xs border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-2 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 font-bold"><option value="Menunggu">Menunggu validasi</option><option value="Disetujui">Disetujui</option><option value="Ditolak">Ditolak</option><option value="ALL">Semua status</option></select>
               <select id="stSort" onchange="renderSetoran()" class="text-xs border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-2 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 font-bold" title="Urutkan / kelompokkan"><option value="koor">Per koordinator</option><option value="blok">Per blok</option><option value="terbaru">Terbaru</option></select>
-              <button id="btnStKoor" onclick="openKoorModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"><i class="fa-solid fa-users-gear mr-1"></i> Kelola Koordinator</button>
+              <span hidden><button id="btnStKoor" onclick="openKoorModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"><i class="fa-solid fa-users-gear mr-1"></i> Kelola Koordinator</button></span>
               <button id="btnStApproveSel" onclick="approveSelected()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"><i class="fa-solid fa-check-double mr-1"></i> Setujui Terpilih (0)</button>
               <button id="btnStNew" onclick="openSetoranModal()" class="hidden px-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Input Setoran</button>
             </div>
@@ -345,7 +346,7 @@
             <select id="loginKoorNama" class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-950 font-medium dark:text-zinc-200 mb-3"></select>
             <input type="password" id="loginKoorPin" placeholder="PIN..." class="w-full px-3 py-2 border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 rounded-lg mb-4 text-sm outline-none focus:ring-1 focus:ring-indigo-500 dark:focus:ring-orange-500"></div>
           <div id="loginFd" class="hidden"><p class="text-xs text-slate-500 dark:text-zinc-400 mb-3 font-medium">Pilih jabatan lalu masukkan sandi.</p>
-            <select id="fdPeran" aria-label="Jabatan" class="wg-in w-full mb-3"><option value="ketua">Ketua RT</option><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option></select>
+            <select id="fdPeran" aria-label="Jabatan" class="wg-in w-full mb-3"><option value="ketua">Ketua RT</option><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option><option value="admin">Admin Utama</option></select>
             <input id="fdSandi" type="password" autocomplete="off" placeholder="Sandi..." class="wg-in w-full mb-4" onkeydown="if(event.key==='Enter')fdMasuk()"></div>
           <div class="flex justify-end gap-2">
             <button onclick="closeModal('loginModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg font-medium transition">Batal</button>
@@ -476,6 +477,18 @@
         </section>
       </div>
 
+      <div id="viewAdmin" class="hidden flex flex-col gap-4">
+        <div class="flex flex-wrap gap-2"><button onclick="admForm()" class="wg-btn">Tambah pengguna</button><button onclick="openKoorModal()" class="wg-in font-bold text-slate-700 dark:text-zinc-300">Kelola Koordinator Blok</button></div>
+        <div id="admForm" class="hidden grid sm:grid-cols-2 gap-2 p-4 rounded-xl border border-slate-200 dark:border-zinc-700">
+          <input id="adm_id" type="hidden"><input id="adm_nama" placeholder="Nama" class="wg-in">
+          <select id="adm_peran" aria-label="Jabatan" class="wg-in"><option value="bendahara">Bendahara</option><option value="ketua">Ketua RT</option><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option></select>
+          <input id="adm_sandi" type="password" autocomplete="new-password" placeholder="Sandi (min. 8, kosongkan jika tetap)" class="wg-in">
+          <select id="adm_status" aria-label="Status" class="wg-in"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select>
+          <button id="admSimpan" onclick="admSimpan()" class="wg-btn">Simpan pengguna</button>
+        </div>
+        <div id="admList" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+
       <!-- MODAL PENGINGAT / NOTIFIKASI -->
       <div id="notifModal" class="fixed inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white dark:bg-zinc-900 border border-transparent dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-xl">
@@ -500,7 +513,7 @@
   <script>
     // ===== KONEKSI KE BACKEND (Google Apps Script Web App) =====
     // Isi dengan URL deployment Web App (berakhiran /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbyUuDqoXOVV4lUmREytXW0mWX_KL9tYy83BRyg26NeLAL5sqzp_oZR1GX4zIPR01gCLww/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxaehsvJl_r9fAmgC32vrTPKij4Zx0tNwW3dlho3xOYjlOfCHyiuf4CE2VEAuYfYqagiA/exec";
 
     // Pengganti google.script.run supaya halaman ini bisa di-host di mana saja
     if (typeof google === "undefined" || !google.script) {
@@ -537,13 +550,13 @@
     document.addEventListener("DOMContentLoaded", () => updateThemeIcon(document.documentElement.classList.contains('dark')));
 
     function switchTab(tabId) {
-      const views = { dashboard: "viewDashboard", rekap: "viewRekap", harian: "viewHarian", rumah: "viewRumah", galeri: "viewGaleri" };
-      const tabs = { dashboard: "tabDashboard", rekap: "tabRekap", harian: "tabHarian", rumah: "tabRumah", galeri: "tabGaleri" };
+      const views = { dashboard: "viewDashboard", rekap: "viewRekap", harian: "viewHarian", rumah: "viewRumah", galeri: "viewGaleri", admin: "viewAdmin" };
+      const tabs = { dashboard: "tabDashboard", rekap: "tabRekap", harian: "tabHarian", rumah: "tabRumah", galeri: "tabGaleri", admin: "tabAdmin" };
       const actClass = "py-2.5 text-sm font-bold text-indigo-600 dark:text-orange-500 border-b-2 border-indigo-600 dark:border-orange-500 whitespace-nowrap transition";
       const inactClass = "py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 border-b-2 border-transparent whitespace-nowrap transition";
       Object.keys(views).forEach(k => { document.getElementById(views[k]).classList.add("hidden"); document.getElementById(tabs[k]).className = inactClass; });
       document.getElementById(views[tabId]).classList.remove("hidden"); document.getElementById(tabs[tabId]).className = actClass;
-      if (tabId === "dashboard") renderDashboard(); else if (tabId === "rekap") { renderRekap(); renderBukuKas(); } else if (tabId === "harian") renderHarian(); else if (tabId === "galeri") renderFeed(); else if (tabId === "rumah") wgMuat();
+      if (tabId === "dashboard") renderDashboard(); else if (tabId === "rekap") { renderRekap(); renderBukuKas(); } else if (tabId === "harian") renderHarian(); else if (tabId === "galeri") renderFeed(); else if (tabId === "rumah") wgMuat(); else if (tabId === "admin") admMuat();
     }
 
     const DEFAULT_FEES = { sampah: 25000, pju: 10000, uangMeja: 10000, kas: 5000, keamanan: 5000, sosial: 5000 };
@@ -597,16 +610,19 @@
     window.onload = function() { document.getElementById("inpTahun").value = selectedYear; checkAuthState(); loadData(); };
 
     function bolehWarga() { return !!fdAuth && (fdAuth.peran === "ketua" || fdAuth.peran === "sekretaris"); }
-    function bolehFeed() { return !!fdAuth; }
+    function bolehFeed() { return !!fdAuth && fdAuth.peran !== "admin"; }
+    function isAdmin() { return !!fdAuth && fdAuth.peran === "admin"; }
     function checkAuthState() {
       const controls = document.getElementById("editorControls"); const btnLogin = document.getElementById("btnLoginModal");
       const editorBtns = document.querySelectorAll(".btn-editor-only");
       if (editorAuth || koorAuth) { fdAuth = null; sessionStorage.removeItem("fdAuth"); }
       const loggedIn = !!(editorAuth || koorAuth || fdAuth);
-      const fdNama = fdAuth ? { ketua: "Ketua RT", sekretaris: "Sekretaris", kreatif: "Seksi Kreatif" }[fdAuth.peran] : "";
+      const fdNama = fdAuth ? { ketua: "Ketua RT", sekretaris: "Sekretaris", kreatif: "Seksi Kreatif", admin: "Admin Utama" }[fdAuth.peran] : "";
       document.getElementById("wgTab").classList.toggle("hidden", !bolehWarga());
+      document.getElementById("admTab").classList.toggle("hidden", !isAdmin());
+      if (!isAdmin()) { document.getElementById("admList").innerHTML = ""; document.getElementById("adm_sandi").value = ""; document.getElementById("koorModal").classList.replace("flex", "hidden"); if (!document.getElementById("viewAdmin").classList.contains("hidden")) switchTab("galeri"); }
       const fdF = document.getElementById("fdForm"); fdF.classList.toggle("hidden", !bolehFeed()); fdF.classList.toggle("flex", bolehFeed());
-      document.getElementById("fdSiapa").textContent = bolehFeed() ? "Masuk sebagai " + fdNama : "";
+      document.getElementById("fdSiapa").textContent = fdAuth ? "Masuk sebagai " + fdNama : "";
       if (typeof renderFeed === "function") renderFeed();
       controls.classList.toggle("hidden", !loggedIn); btnLogin.classList.toggle("hidden", loggedIn);
       editorBtns.forEach(e => e.classList.toggle("hidden", !editorAuth));
@@ -625,7 +641,7 @@
       document.getElementById("loadingState").classList.remove("hidden"); document.getElementById("dashboardGrid").classList.add("hidden");
       google.script.run.withSuccessHandler(function(data) {
           allPayments = data.iuran || []; allKas = data.kas || []; setoranList = data.setoran || []; koordinatorList = data.koordinator || [];
-          processGroupedData(); feedPosts = data.feed || []; feedSiap = true; renderFeed(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
+          processGroupedData(); feedPosts = data.feed || []; feedSiap = true; renderFeed(); renderKoorList(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
           document.getElementById("loadingState").classList.add("hidden"); document.getElementById("dashboardGrid").classList.remove("hidden");
         }).withFailureHandler(function(err) { document.getElementById("feedList").textContent = "Gagal memuat: " + err.message + ". Muat ulang halaman."; document.getElementById("loadingState").innerHTML = `<p class="text-rose-500 font-bold drop-shadow-md">Gagal memuat: ${err.message}</p>`; }).getAllData();
     }
@@ -1340,7 +1356,7 @@
     }
 
     // ---- Kelola koordinator (bendahara) ----
-    function openKoorModal() { if (!editorAuth) return; resetKoorForm(); renderKoorList(); gid("koorModal").classList.replace("hidden", "flex"); }
+    function openKoorModal() { if (!isAdmin()) return; document.body.appendChild(gid("koorModal")); resetKoorForm(); renderKoorList(); gid("koorModal").classList.replace("hidden", "flex"); }
     function renderKoorList() {
       const el = gid("koorList"); if (!el) return;
       el.innerHTML = koordinatorList.length ? koordinatorList.map(k => `<div class="flex items-center justify-between gap-2 px-3 py-2"><div><span class="font-bold text-slate-800 dark:text-zinc-100">${esc(k.nama)}</span> <span class="text-xs text-slate-500 dark:text-zinc-400">Blok ${esc(k.grups.join(", "))}</span></div><div class="whitespace-nowrap"><button data-n="${esc(k.nama)}" onclick="editKoor(this.dataset.n)" class="${ST_ICON_BTN}border-slate-200 text-slate-500 dark:border-zinc-700" title="Ubah"><i class="fa-solid fa-pen"></i></button> <button data-n="${esc(k.nama)}" onclick="deleteKoor(this.dataset.n)" class="${ST_ICON_BTN}border-rose-200 text-rose-500 dark:border-rose-500/30" title="Hapus"><i class="fa-solid fa-trash"></i></button></div></div>`).join("") : '<p class="p-3 text-xs italic text-slate-400">Belum ada koordinator. Tambahkan di bawah.</p>';
@@ -1351,9 +1367,9 @@
       const payload = { oldNama: gid("kOld").value, nama: gid("kNama").value.trim(), grups: gid("kGrup").value.trim(), pin: gid("kPin").value.trim() };
       if (!payload.nama || !payload.grups) return alert("Nama dan grup blok wajib diisi.");
       const b = gid("btnKoorSave"); b.disabled = true;
-      google.script.run.withSuccessHandler(function () { b.disabled = false; resetKoorForm(); loadData(); }).withFailureHandler(function (e) { b.disabled = false; alert(e.message); }).saveKoordinator(editorAuth, payload);
+      google.script.run.withSuccessHandler(function () { b.disabled = false; resetKoorForm(); loadData(); }).withFailureHandler(function (e) { b.disabled = false; alert(e.message); }).saveKoordinator(fdAuth.sandi, payload);
     }
-    function deleteKoor(nama) { if (!confirm(`Hapus koordinator ${nama}?`)) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(e => alert(e.message)).deleteKoordinator(editorAuth, nama); }
+    function deleteKoor(nama) { if (!confirm(`Hapus koordinator ${nama}?`)) return; google.script.run.withSuccessHandler(loadData).withFailureHandler(e => alert(e.message)).deleteKoordinator(fdAuth.sandi, nama); }
 
     // ==========================================
     // PENGINGAT / NOTIFIKASI TANGGAL 1-4 SETIAP BULAN
@@ -1447,7 +1463,7 @@
     google.script.run.withSuccessHandler(() => {
       editorAuth = ""; koorAuth = null; sessionStorage.removeItem("editorAuth"); sessionStorage.removeItem("koorAuth");
       fdAuth = { peran, sandi }; sessionStorage.setItem("fdAuth", JSON.stringify(fdAuth));
-      closeModal("loginModal"); checkAuthState(); switchTab("galeri");
+      closeModal("loginModal"); checkAuthState(); switchTab(peran === "admin" ? "admin" : "galeri");
     }).withFailureHandler(e => alert(e.message)).loginFeed(peran, sandi);
   }
   async function fdUnggah() {
@@ -1497,6 +1513,28 @@
     google.script.run.withSuccessHandler(() => { b.disabled = false; wgEl("wgForm").classList.add("hidden"); wgMuat(); }).withFailureHandler(e => { b.disabled = false; wgGagal(e); }).saveWarga(fdAuth.peran, fdAuth.sandi, d);
   }
   function wgHapus(id) { if (confirm("Hapus data warga ini?")) google.script.run.withSuccessHandler(wgMuat).withFailureHandler(wgGagal).deleteWarga(fdAuth.peran, fdAuth.sandi, id); }
+
+  // ===== KELOLA PENGGUNA (Admin Utama) =====
+  var admData = [];
+  function admMuat() {
+    if (!isAdmin()) return;
+    google.script.run.withSuccessHandler(d => { if (!isAdmin()) return; admData = d; document.getElementById("admList").innerHTML = d.map(u => `
+      <div class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-slate-700 dark:text-zinc-300"><p class="font-bold">${esc(u.nama)}</p><p class="text-sm">${esc(u.peran)}, ${esc(u.status)}</p>
+      <div class="flex gap-4 mt-1 text-sm font-bold"><button class="text-emerald-600" onclick="admForm('${esc(u.id)}')">Ubah</button><button class="text-rose-600" onclick="admHapus('${esc(u.id)}')">Hapus</button></div></div>`).join("") || "<p class='text-sm text-slate-500'>Belum ada pengguna. Tambahkan akun Bendahara terlebih dahulu.</p>";
+    }).withFailureHandler(e => alert(e.message)).getPengguna(fdAuth.sandi);
+  }
+  function admForm(id) {
+    const u = admData.find(x => x.id === id) || {}, el = i => document.getElementById(i);
+    el("adm_id").value = u.id || ""; el("adm_nama").value = u.nama || ""; el("adm_sandi").value = "";
+    el("adm_peran").value = u.peran || "bendahara"; el("adm_status").value = u.status || "aktif"; el("admForm").classList.remove("hidden");
+  }
+  function admSimpan() {
+    const d = {}; ["id", "nama", "peran", "sandi", "status"].forEach(f => d[f] = document.getElementById("adm_" + f).value);
+    const b = document.getElementById("admSimpan"); b.disabled = true;
+    google.script.run.withSuccessHandler(() => { b.disabled = false; document.getElementById("adm_sandi").value = ""; document.getElementById("admForm").classList.add("hidden"); admMuat(); })
+      .withFailureHandler(e => { b.disabled = false; alert(e.message); }).savePengguna(fdAuth.sandi, d);
+  }
+  function admHapus(id) { if (confirm("Hapus akun ini?")) google.script.run.withSuccessHandler(admMuat).withFailureHandler(e => alert(e.message)).deletePengguna(fdAuth.sandi, id); }
 </script>
 </body>
 </html>
