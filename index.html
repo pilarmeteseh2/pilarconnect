@@ -449,12 +449,12 @@
       <div id="viewRumah" class="hidden flex flex-col gap-4">
         <div id="wgIsi" class="flex flex-col gap-4">
           <div class="flex flex-wrap gap-2"><input id="wgCari" oninput="wgRender()" placeholder="Cari rumah atau nama" class="wg-in flex-1"><button onclick="wgForm()" class="wg-btn">Tambah warga</button></div>
-          <div id="wgForm" class="hidden grid sm:grid-cols-2 gap-2 p-4 rounded-xl border border-slate-200 dark:border-zinc-700">
+          <div id="wgForm" class="hidden flex flex-col gap-3 p-4 rounded-xl border border-slate-200 dark:border-zinc-700">
             <input id="wg_id" type="hidden">
-            <input id="wg_rumah" placeholder="Nomor rumah, mis. A1" class="wg-in"><input id="wg_nama" placeholder="Nama lengkap" class="wg-in">
-            <input id="wg_kk" inputmode="numeric" maxlength="16" placeholder="No KK (16 digit)" class="wg-in"><input id="wg_nik" inputmode="numeric" maxlength="16" placeholder="NIK (16 digit)" class="wg-in">
-            <select id="wg_hubungan" class="wg-in"><option>Kepala Keluarga</option><option>Istri</option><option>Suami</option><option>Anak</option><option>Famili lain</option></select>
-            <button id="wgSimpan" onclick="wgSimpan()" class="wg-btn">Simpan warga</button>
+            <div class="grid sm:grid-cols-2 gap-2"><input id="wg_rumah" placeholder="Nomor rumah, mis. A1" class="wg-in"><input id="wg_kk" inputmode="numeric" maxlength="16" placeholder="No KK (16 digit)" class="wg-in"></div>
+            <div id="wgBaris" class="flex flex-col gap-3"></div>
+            <button id="wgTambah" onclick="wgBarisBaru()" class="wg-in font-bold text-emerald-600 self-start">Tambah anggota</button>
+            <div class="flex gap-2"><button id="wgSimpan" onclick="wgSimpan()" class="wg-btn">Simpan warga</button><button onclick="wgTutup()" class="wg-in">Batal</button></div>
           </div>
           <p id="wgRingkas" class="text-sm text-slate-500"></p>
           <div id="wgList" class="grid md:grid-cols-2 gap-3 items-start"></div>
@@ -511,7 +511,7 @@
   <script>
     // ===== KONEKSI KE BACKEND (Google Apps Script Web App) =====
     // Isi dengan URL deployment Web App (berakhiran /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbxaehsvJl_r9fAmgC32vrTPKij4Zx0tNwW3dlho3xOYjlOfCHyiuf4CE2VEAuYfYqagiA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwJZCzGYvbU-b8U2WmPaRxnXkJk-ZCqsb6hexgQTTNkB-hAbV_jzGrIhn5NIxXnaDhDWw/exec";
 
     // Pengganti google.script.run supaya halaman ini bisa di-host di mana saja
     if (typeof google === "undefined" || !google.script) {
@@ -1490,7 +1490,7 @@
   var wgData = [];
   const wgEl = id => document.getElementById(id);
   function wgGagal(e) { alert(e.message); }
-  function wargaKunci() { wgData = []; wgEl("wgList").innerHTML = ""; wgEl("wgForm").classList.add("hidden"); ["wg_id","wg_rumah","wg_nama","wg_kk","wg_nik","wgCari"].forEach(i => wgEl(i).value = ""); wgEl("wgRingkas").textContent = ""; }
+  function wargaKunci() { wgData = []; wgEl("wgList").innerHTML = ""; wgTutup(); ["wg_id","wg_rumah","wg_kk","wgCari"].forEach(i => wgEl(i).value = ""); wgEl("wgRingkas").textContent = ""; }
   function wgMuat() {
     if (!bolehWarga()) return;
     google.script.run.withSuccessHandler(d => { if (!bolehWarga()) return; wgData = d; wgRender(); }).withFailureHandler(wgGagal).getWarga(fdAuth.peran, fdAuth.sandi);
@@ -1505,16 +1505,30 @@
       <p>KK <span data-v="${esc(w.kk)}">${samar(w.kk)}</span></p><p>NIK <span data-v="${esc(w.nik)}">${samar(w.nik)}</span></p>
       <div class="flex gap-4 mt-1 font-bold text-emerald-600"><button onclick="this.parentNode.parentNode.querySelectorAll('[data-v]').forEach(x=>x.textContent=x.dataset.v)">Lihat nomor</button><button onclick="wgForm('${esc(w.id)}')">Ubah</button><button class="text-rose-600" onclick="wgHapus('${esc(w.id)}')">Hapus</button></div></div>`).join("")}</details>`).join("") || "<p class='text-sm text-slate-500'>Belum ada data yang cocok. Tekan Tambah warga.</p>";
   }
+  function wgTutup() { wgEl("wgForm").classList.add("hidden"); wgEl("wgBaris").innerHTML = ""; }
+  function wgBarisBaru(w) {
+    w = w || {};
+    const hub = w.hubungan || (wgEl("wgBaris").children.length ? "Anak" : "Kepala Keluarga"), d = document.createElement("div");
+    d.className = "grid sm:grid-cols-[2fr_2fr_1fr_auto] gap-2 border-b border-slate-200 dark:border-zinc-800 pb-3";
+    d.innerHTML = `<input data-f="nama" placeholder="Nama lengkap" class="wg-in" value="${esc(w.nama || "")}"><input data-f="nik" inputmode="numeric" maxlength="16" placeholder="NIK (16 digit)" class="wg-in" value="${esc(w.nik || "")}">
+      <select data-f="hubungan" aria-label="Hubungan" class="wg-in">${["Kepala Keluarga", "Istri", "Suami", "Anak", "Famili lain"].map(o => `<option${o === hub ? " selected" : ""}>${o}</option>`).join("")}</select>
+      <button class="text-sm font-bold text-rose-600" onclick="if(wgEl('wgBaris').children.length>1)this.parentNode.remove()">Buang</button>`;
+    wgEl("wgBaris").appendChild(d);
+  }
   function wgForm(id) {
-    const w = wgData.find(x => x.id === id) || {};
-    ["id","rumah","nama","kk","nik"].forEach(f => wgEl("wg_" + f).value = w[f] || "");
-    wgEl("wg_hubungan").value = w.hubungan || "Kepala Keluarga";
+    const w = wgData.find(x => x.id === id);
+    ["id", "rumah", "kk"].forEach(f => wgEl("wg_" + f).value = w ? w[f] : "");
+    wgEl("wgBaris").innerHTML = ""; wgBarisBaru(w);
+    wgEl("wgTambah").classList.toggle("hidden", !!w);
     wgEl("wgForm").classList.remove("hidden"); wgEl("wgForm").scrollIntoView({ block: "nearest" });
   }
   function wgSimpan() {
-    const d = {}; ["id","rumah","nama","kk","nik","hubungan"].forEach(f => d[f] = wgEl("wg_" + f).value.trim());
+    const id = wgEl("wg_id").value, rumah = wgEl("wg_rumah").value.trim(), kk = wgEl("wg_kk").value.trim();
+    const anggota = [...wgEl("wgBaris").children].map(row => Object.fromEntries([...row.querySelectorAll("[data-f]")].map(x => [x.dataset.f, x.value.trim()])));
     const b = wgEl("wgSimpan"); b.disabled = true;
-    google.script.run.withSuccessHandler(() => { b.disabled = false; wgEl("wgForm").classList.add("hidden"); wgMuat(); }).withFailureHandler(e => { b.disabled = false; wgGagal(e); }).saveWarga(fdAuth.peran, fdAuth.sandi, d);
+    const run = google.script.run.withSuccessHandler(() => { b.disabled = false; wgTutup(); wgMuat(); }).withFailureHandler(e => { b.disabled = false; wgGagal(e); });
+    if (id) run.saveWarga(fdAuth.peran, fdAuth.sandi, Object.assign({ id, rumah, kk }, anggota[0]));
+    else run.saveWargaBanyak(fdAuth.peran, fdAuth.sandi, { rumah, kk, anggota });
   }
   function wgHapus(id) { if (confirm("Hapus data warga ini?")) google.script.run.withSuccessHandler(wgMuat).withFailureHandler(wgGagal).deleteWarga(fdAuth.peran, fdAuth.sandi, id); }
 
