@@ -1,6 +1,6 @@
 // Service worker Iuran Pilar Meteseh
 // Naikkan angka versi ini setiap kali index.html diperbarui agar cache lama dibuang.
-const CACHE = "iuran-pilar-v6";
+const CACHE = "iuran-pilar-v9";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
