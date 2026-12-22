@@ -86,8 +86,20 @@
       
       <!-- 1. DASHBOARD PENGAWASAN IURAN -->
       <div id="viewDashboard" class="flex flex-col gap-6 fade-in">
-        <section id="feedSection" class="hidden" aria-label="Kabar penggunaan kas RT">
+        <section id="feedSection" aria-label="Kabar penggunaan kas RT">
           <div class="flex items-baseline justify-between mb-3"><h2 class="font-bold text-lg text-slate-800 dark:text-zinc-100">Uang RT dipakai untuk apa</h2><button id="feedToggle" onclick="feedSemua=!feedSemua;renderFeed()" class="text-sm font-bold text-emerald-600"></button></div>
+          <div class="mb-3">
+            <button id="fdKelola" onclick="fdBuka()" class="wg-in font-bold text-slate-700 dark:text-zinc-300">Kelola foto</button>
+            <div id="fdLogin" class="hidden flex-wrap gap-2 mt-2">
+              <select id="fdPeran" aria-label="Peran" class="wg-in"><option value="sekretaris">Sekretaris</option><option value="kreatif">Seksi Kreatif</option></select>
+              <input id="fdSandi" type="password" autocomplete="off" placeholder="Sandi" class="wg-in" onkeydown="if(event.key==='Enter')fdMasuk()"><button onclick="fdMasuk()" class="wg-btn">Masuk</button>
+            </div>
+            <div id="fdForm" class="hidden flex-col gap-2 max-w-md">
+              <p id="fdSiapa" class="text-sm font-bold text-emerald-600"></p>
+              <input id="fdFoto" type="file" accept="image/*" aria-label="Foto" class="wg-in"><input id="fdJudul" maxlength="80" placeholder="Judul, mis. Kerja bakti" class="wg-in"><textarea id="fdKet" maxlength="500" placeholder="Keterangan" class="wg-in"></textarea>
+              <div class="flex gap-2"><button id="fdKirim" onclick="fdUnggah()" class="wg-btn">Tambah foto</button><button onclick="fdKeluar()" class="wg-in">Keluar</button></div>
+            </div>
+          </div>
           <div id="feedList"></div>
         </section>
         
@@ -605,7 +617,7 @@
       document.getElementById("loadingState").classList.remove("hidden"); document.getElementById("dashboardGrid").classList.add("hidden");
       google.script.run.withSuccessHandler(function(data) {
           allPayments = data.iuran || []; allKas = data.kas || []; setoranList = data.setoran || []; koordinatorList = data.koordinator || [];
-          processGroupedData(); renderFeed(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
+          processGroupedData(); feedPosts = data.feed || []; renderFeed(); populateFilters(); renderDashboard(); renderRekap(); renderBukuKas(); renderHarian(); refreshHistoryIfOpen(); renderSetoran(); updateNotifUI(); autoNotify();
           document.getElementById("loadingState").classList.add("hidden"); document.getElementById("dashboardGrid").classList.remove("hidden");
         }).withFailureHandler(function(err) { document.getElementById("loadingState").innerHTML = `<p class="text-rose-500 font-bold drop-shadow-md">Gagal memuat: ${err.message}</p>`; }).getAllData();
     }
@@ -1404,18 +1416,48 @@
 <script>
   // ===== FEED FOTO PENGGUNAAN KAS =====
   var feedSemua = false;
+  var feedPosts = [], fdAuth = null;
   function renderFeed() {
     const el = id => document.getElementById(id);
-    const data = allKas.filter(k => k.keluar > 0 && k.buktiId).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
-    el("feedSection").classList.toggle("hidden", !data.length);
+    const sembunyi = new Set(feedPosts.filter(p => p.status === "sembunyi").map(p => p.id));
+    const kas = allKas.filter(k => k.keluar > 0 && k.buktiId).map(k => ({ id: k.recordId, fileId: k.buktiId, judul: k.pos, tanggal: k.tanggal, waktu: String(k.timestamp), keterangan: k.keterangan, nominal: k.keluar, hilang: sembunyi.has(k.recordId) }));
+    const post = feedPosts.filter(p => p.status === "tampil").map(p => Object.assign({ tanggal: new Date(p.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) }, p));
+    const data = kas.concat(post).filter(x => fdAuth || !x.hilang).sort((a, b) => b.waktu.localeCompare(a.waktu));
     el("feedToggle").textContent = feedSemua ? "Ringkas" : "Lihat semua (" + data.length + ")";
     el("feedList").className = feedSemua ? "flex flex-col gap-5 max-w-md mx-auto" : "flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2";
     el("feedList").innerHTML = (feedSemua ? data : data.slice(0, 10)).map(k => `
       <article class="${feedSemua ? "w-full" : "w-72 shrink-0 snap-start"} rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-        <header class="flex items-center gap-2 p-3"><img src="icon-192.png" alt="" class="w-8 h-8 rounded-full"><div class="min-w-0"><p class="text-sm font-bold truncate text-slate-800 dark:text-zinc-100">${esc(k.pos)}</p><p class="text-xs text-slate-500">${esc(k.tanggal)}</p></div></header>
-        <a href="https://drive.google.com/file/d/${encodeURIComponent(k.buktiId)}/view" target="_blank" rel="noopener" class="block aspect-square bg-slate-100 dark:bg-zinc-800"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(k.buktiId)}&sz=w800" alt="Bukti: ${esc(k.keterangan)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover"></a>
-        <div class="p-3"><p class="font-bold text-slate-800 dark:text-zinc-100">Rp ${Number(k.keluar).toLocaleString("id-ID")}</p><p class="text-sm text-slate-600 dark:text-zinc-400 break-words">${esc(k.keterangan)}</p></div>
-      </article>`).join("");
+        <header class="flex items-center gap-2 p-3"><img src="icon-192.png" alt="" class="w-8 h-8 rounded-full"><div class="min-w-0"><p class="text-sm font-bold truncate text-slate-800 dark:text-zinc-100">${esc(k.judul)}</p><p class="text-xs text-slate-500">${esc(k.tanggal)}</p></div></header>
+        <a href="https://drive.google.com/file/d/${encodeURIComponent(k.fileId)}/view" target="_blank" rel="noopener" class="block aspect-square bg-slate-100 dark:bg-zinc-800"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(k.fileId)}&sz=w800" alt="${esc(k.judul)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover ${k.hilang ? "opacity-30" : ""}"></a>
+        <div class="p-3">${k.nominal ? `<p class="font-bold text-slate-800 dark:text-zinc-100">Rp ${Number(k.nominal).toLocaleString("id-ID")}</p>` : ""}<p class="text-sm text-slate-600 dark:text-zinc-400 break-words">${esc(k.keterangan)}</p>
+        ${fdAuth ? `<button class="mt-2 text-sm font-bold ${k.hilang ? "text-emerald-600" : "text-rose-600"}" onclick="fdUbah('${k.hilang ? "restoreFeed" : "removeFeed"}','${esc(k.id)}')">${k.hilang ? "Tampilkan lagi" : k.nominal ? "Sembunyikan dari feed" : "Hapus foto"}</button>` : ""}</div>
+      </article>`).join("") || "<p class='text-sm text-slate-500'>Belum ada foto.</p>";
+  }
+  function fdTampil(id, buka) { const e = document.getElementById(id); e.classList.toggle("hidden", !buka); e.classList.toggle("flex", buka); }
+  function fdBuka() { fdTampil("fdLogin", document.getElementById("fdLogin").classList.contains("hidden")); }
+  function fdMasuk() {
+    const peran = document.getElementById("fdPeran").value, sandi = document.getElementById("fdSandi").value;
+    google.script.run.withSuccessHandler(() => {
+      fdAuth = { peran, sandi }; document.getElementById("fdSandi").value = "";
+      document.getElementById("fdSiapa").textContent = "Masuk sebagai " + (peran === "kreatif" ? "Seksi Kreatif" : "Sekretaris");
+      fdTampil("fdLogin", false); fdTampil("fdKelola", false); fdTampil("fdForm", true); renderFeed();
+    }).withFailureHandler(e => alert(e.message)).loginFeed(peran, sandi);
+  }
+  function fdKeluar() { fdAuth = null; fdTampil("fdForm", false); fdTampil("fdKelola", true); renderFeed(); }
+  async function fdUnggah() {
+    const el = id => document.getElementById(id), file = el("fdFoto").files[0], judul = el("fdJudul").value.trim(), b = el("fdKirim");
+    if (!file || !/^image\//.test(file.type) || !judul) return alert("Pilih foto dan isi judul.");
+    b.disabled = true; b.textContent = "Mengunggah...";
+    const selesai = () => { b.disabled = false; b.textContent = "Tambah foto"; };
+    try {
+      const foto = await fileToBukti(file);
+      google.script.run.withSuccessHandler(() => { selesai(); el("fdFoto").value = el("fdJudul").value = el("fdKet").value = ""; loadData(); })
+        .withFailureHandler(e => { selesai(); alert(e.message); }).addFeed(fdAuth.peran, fdAuth.sandi, { judul, keterangan: el("fdKet").value, foto: { name: foto.name, mime: foto.mime, data: foto.data } });
+    } catch (e) { selesai(); alert(e.message); }
+  }
+  function fdUbah(fn, id) {
+    if (fn === "removeFeed" && !confirm("Keluarkan foto ini dari feed?")) return;
+    google.script.run.withSuccessHandler(loadData).withFailureHandler(e => alert(e.message))[fn](fdAuth.peran, fdAuth.sandi, id);
   }
 
   // ===== DATA WARGA (sandi & data hanya di memori) =====
